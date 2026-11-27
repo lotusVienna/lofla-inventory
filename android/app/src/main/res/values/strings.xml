@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">lofla库存本</string>
+    <string name="title_activity_main">lofla库存本</string>
+    <string name="package_name">com.lofla.inventory</string>
+    <string name="custom_url_scheme">com.lofla.inventory</string>
+</resources>

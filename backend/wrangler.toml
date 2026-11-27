@@ -1,0 +1,11 @@
+name = "lofla-inventory-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lofla-inventory"
+database_id = "REPLACE_ME"
+
+[assets]
+directory = "../www"
