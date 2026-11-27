@@ -1,1 +1,40 @@
-
+name: Deploy backend
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'www/**'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean secrets (strip stray spaces and line breaks)
+        working-directory: .
+        env:
+          RAW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo "CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$RAW_ACCOUNT" | tr -d '[:space:]')" >> "$GITHUB_ENV"
+          echo "CLOUDFLARE_API_TOKEN=$(printf '%s' "$RAW_TOKEN" | tr -d '[:space:]')" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ensure D1 database
+        run: |
+          npx --yes wrangler@4 d1 create lofla-inventory || true
+          ID=$(npx --yes wrangler@4 d1 list --json | python3 -c "import sys,json;t=sys.stdin.read();d=json.loads(t[t.index('['):]);print([x['uuid'] for x in d if x['name']=='lofla-inventory'][0])")
+          sed -i "s/REPLACE_ME/$ID/" wrangler.toml
+      - name: Apply schema
+        run: npx --yes wrangler@4 d1 execute lofla-inventory --remote --yes --file=schema.sql
+      - name: Deploy worker
+        run: npx --yes wrangler@4 deploy
+      - name: Set Resend key
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: printf '%s' "$RESEND_API_KEY" | tr -d '[:space:]' | npx --yes wrangler@4 secret put RESEND_API_KEY
