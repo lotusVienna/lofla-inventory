@@ -117,7 +117,7 @@ async function sync(req, env, uid) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))) continue;
     const item = str(r.item, 60).trim(), unit = str(r.unit, 12).trim();
     if (!item || !unit) continue;
-    stmts.push(env.DB.prepare(UPSERT).bind(uid, id, r.type, qty, unit, item, str(r.cust, 40), r.date, str(r.note, 200), r.status === "delivered" ? "delivered" : "", ut, 0, ts));
+    stmts.push(env.DB.prepare(UPSERT).bind(uid, id, r.type, qty, unit, item, str(r.cust, 40), r.date, str(r.note, 200), r.status === "delivered" ? "delivered" : (/^\d{1,12}(\.\d{1,3})?$/.test(String(r.status)) ? String(r.status) : ""), ut, 0, ts));
   }
   if (b.settings && typeof b.settings === "object") {
     const data = JSON.stringify(b.settings.data || {});
