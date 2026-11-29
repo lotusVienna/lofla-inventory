@@ -122,7 +122,7 @@ async function sync(req, env, uid) {
   if (b.settings && typeof b.settings === "object") {
     const data = JSON.stringify(b.settings.data || {});
     const ut = Math.min(Number(b.settings.updated_at) || now, now + 864e5);
-    if (data.length <= 60000)
+    if (data.length <= 300000)
       stmts.push(
         env.DB.prepare(
           "INSERT INTO settings(user_id,data,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at WHERE excluded.updated_at>settings.updated_at"
