@@ -56,6 +56,9 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 .act button{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:700}
 .act .ok{background:var(--acc);color:var(--on);border-color:var(--acc)}.act .del{color:var(--out)}
 .hint{font-size:12px;color:var(--mute);margin-top:6px}
+.item.grp .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.pill{border:1px solid var(--out);color:var(--out);background:none;border-radius:16px;padding:5px 14px;font:inherit;font-size:13px;font-weight:700}
+.pill.ok{background:var(--in);border-color:var(--in);color:var(--on)}
 .warn{font-size:13px;color:var(--out);margin-top:6px}
 </style>
 </head>
@@ -78,7 +81,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div id="page" hidden>
  <div class="top"><button id="back" aria-label="返回">‹</button><h1 id="pt"></h1><button id="pinfo" aria-label="顾客信息">ⓘ</button></div>
  <div class="top" style="margin-top:12px"><button id="prev" aria-label="上个月">‹</button><h1 id="pmt" style="font-size:16px"></h1><button id="next" aria-label="下个月">›</button></div>
- <div class="sum"><div style="font-size:13px;opacity:.85" id="plab"></div><div class="bal" id="pbal"></div><div class="row" id="ptot"></div></div>
+ <div class="sum"><div style="font-size:13px;opacity:.85" id="plab"></div><div class="bal" id="pbal"></div><div class="row" id="pst" style="margin-bottom:4px"></div><div class="row" id="ptot"></div></div>
  <button class="mi" id="pexp" style="text-align:center"></button>
  <div id="plist"></div>
  <div class="hint" style="text-align:center;margin-top:14px">长按一条记录可以修改或删除</div>
@@ -104,7 +107,8 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">导出送货明细</div>
 <label>月份</label><select id="x-month"></select>
 <label>顾客</label><select id="x-cust"></select>
-<div class="hint">导出为 CSV 文件，可用 Excel 打开；末尾带有当月各商品合计。</div>
+<label>格式</label><select id="x-fmt"><option value="pdf">PDF（方便打印、发给顾客）</option><option value="csv">CSV（用 Excel 打开）</option></select>
+<div class="hint">每条记录都带「已送达 / 未送达」状态，末尾有当月各商品合计。</div>
 <div class="act"><button id="x-cancel">取消</button><button class="ok" id="x-go">导出</button></div>
 </dialog>
 
@@ -162,6 +166,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <dialog id="dlg">
 <div id="dt" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="date" type="date">
+<div id="stbox" hidden><label>送货状态</label><div class="sg" id="stseg"><button data-s="" class="on">未送达</button><button data-s="delivered">已送达</button></div></div>
 <label>商品（可多选）</label>
 <input id="ifilter" type="search" placeholder="筛选商品…" hidden style="margin-bottom:8px;height:38px;font-size:14px">
 <div class="cats" id="items"></div>
@@ -184,7 +189,7 @@ let units=LS.get("stock_units",null);units=Array.isArray(units)?okA(units,200,12
 let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",[]));
 const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
-let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
+let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="",dstatus="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
 function load(){data=LS.get("stock_data",[]);if(!Array.isArray(data))data=[]}
 function persistRaw(){try{localStorage.setItem("stock_data",JSON.stringify(data))}catch(e){alert("无法保存：浏览器禁止了本地存储")}}
@@ -225,6 +230,7 @@ function press(el,tap,long){let tm=null,fired=false;
 function lastDeliv(){const m={};data.forEach(r=>{if(r.cust&&r.type==="out"&&(!m[r.cust]||r.date>m[r.cust]))m[r.cust]=r.date});return m}
 function renderHome(){
  const ld=lastDeliv(),qv=$("q").value.trim().toLowerCase();
+ const un={};groups(data.filter(r=>r.type==="out"&&r.cust&&r.status!=="delivered")).forEach(g=>{un[g.cust]=(un[g.cust]||0)+1});
  const inN=data.filter(r=>r.type==="in"&&!r.cust&&r.date.startsWith(today().slice(0,7)));
  $("inbox-n").textContent="记录进货、补充库存 · 本月 "+groups(inN).length+" 次";
  let L=custs.filter(c=>!qv||[c.name,c.phone,c.addr].join(" ").toLowerCase().includes(qv));
@@ -236,7 +242,8 @@ function renderHome(){
   b.innerHTML='<div class="c"><div style="font-weight:700"></div><div class="n"></div></div><div class="amt zero"></div>';
   b.querySelector(".c div").textContent=c.name;
   b.querySelector(".n").textContent=[c.phone,c.addr].filter(Boolean).join(" · ")||"点击查看记录并记一笔";
-  b.querySelector(".amt").textContent=ld[c.name]?"上次 "+ld[c.name].slice(5):"";
+  const am=b.querySelector(".amt");
+  if(un[c.name]){am.textContent="未送达 "+un[c.name];am.className="amt out"}else am.textContent=ld[c.name]?"上次 "+ld[c.name].slice(5):"";
   press(b,()=>openPage({kind:"c",name:c.name}),()=>openCDlg(c));el.append(b)})}
 function renderStock(){
  const G=stockByItem();const low=G.filter(x=>x.units.some(u=>u.stock<0)).length;
@@ -268,6 +275,8 @@ function groups(L){const m=new Map();
  m.forEach(g=>g.recs.sort((a,b)=>a.id-b.id));
  return[...m.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.recs[0].id-a.recs[0].id)}
 const pageType=()=>cur&&cur.kind==="in"?"in":"out";
+const gstat=g=>g.recs.every(r=>r.status==="delivered")?"delivered":"";
+function setStatus(g,st){const now=Date.now();g.recs.forEach(r=>{r.status=st;r.updated_at=now});persist();renderPage();if(!$("home").hidden)render()}
 function openPage(c){cur=c;ym=today().slice(0,7);history.pushState({p:1},"");showPage()}
 function showPage(){$("home").hidden=true;$("page").hidden=false;renderPage();window.scrollTo(0,0)}
 function showHome(){cur=null;$("page").hidden=true;$("home").hidden=false;render()}
@@ -277,26 +286,32 @@ function renderPage(){
  const isIn=cur.kind==="in";
  $("pt").textContent=isIn?"进货入库":cur.name;
  $("pinfo").style.visibility=isIn?"hidden":"visible";
- $("pexp").hidden=isIn;
+ $("pexp").hidden=isIn;$("pst").hidden=isIn;
  const [y,m]=ym.split("-");$("pmt").textContent=y+" 年 "+Number(m)+" 月";
  const all=data.filter(r=>isIn?(r.type==="in"&&!r.cust):r.cust===cur.name);
  const L=all.filter(r=>r.date.startsWith(ym)),G=groups(L);
  $("plab").textContent=isIn?"本月进货":"本月送货";
  $("pbal").textContent=G.length+" 次";
+ if(!isIn){const dn=G.filter(g=>gstat(g)==="delivered").length;$("pst").textContent="已送达 "+dn+" 次 · 未送达 "+(G.length-dn)+" 次"}
  const tot=new Map();L.filter(r=>r.type===(isIn?"in":"out")).forEach(r=>{const k=r.item+"\u0001"+r.unit;tot.set(k,(tot.get(k)||0)+r.qty)});
  $("ptot").textContent=tot.size?[...tot.entries()].map(([k,v])=>{const [i,u]=k.split("\u0001");return i+" "+fq(v)+u}).join("　"):"这个月还没有记录";
- $("pexp").textContent="导出 "+Number(m)+" 月送货明细";
+ $("pexp").textContent="导出 "+Number(m)+" 月送货明细（PDF / CSV）";
  const el=$("plist");el.textContent="";
  if(!G.length){el.innerHTML='<div class="empty">这个月还没有记录<br>点右下角「记一笔」开始</div>';return}
  let last="";
  G.forEach(g=>{if(g.date!==last){last=g.date;el.append(mk("div","day",g.date.slice(5).replace("-","月")+"日"))}
   const b=mk("div","item grp");
+  if(!isIn){const gh=mk("div","gh"),done=gstat(g)==="delivered";
+   gh.append(mk("span","hint","共 "+g.recs.length+" 项"));
+   const pb=mk("button","pill"+(done?" ok":""),done?"已送达":"未送达");
+   pb.onclick=e=>{e.stopPropagation();setStatus(g,done?"":"delivered")};
+   gh.append(pb);b.append(gh)}
   g.recs.forEach(r=>{const l=mk("div","ln");l.append(mk("span","",r.item),mk("span","amt "+r.type,(r.type==="in"?"+":"-")+fq(r.qty)+" "+r.unit));b.append(l)});
   const note=g.recs.find(r=>r.note);if(note)b.append(mk("div","n",note.note));
   press(b,null,()=>openDlg(g));el.append(b)})}
 function shift(d){const [y,m]=ym.split("-").map(Number);const t=new Date(y,m-1+d,1);ym=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0");renderPage()}
 $("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
-$("pexp").onclick=()=>exportDelivery(ym,cur.name);
+$("pexp").onclick=()=>openExport(ym,cur.name);
 $("pinfo").onclick=()=>{const c=custs.find(x=>x.name===cur.name);if(c)openCDlg(c)};
 
 /* ---------- 顾客信息 ---------- */
@@ -366,7 +381,10 @@ function drawLines(){const box=$("lines");box.textContent="";
     if(v){if(!units.includes(v)){units.push(v);saveLists()}l.unit=v}drawLines();return}
    l.unit=us.value;upd()};
   r.append(qi,us);row.append(h,r,st);box.append(row);upd()})}
+function setDS(v){dstatus=v;document.querySelectorAll("#stseg button").forEach(b=>b.classList.toggle("on",b.dataset.s===v))}
+document.querySelectorAll("#stseg button").forEach(b=>b.onclick=()=>setDS(b.dataset.s));
 function openDlg(g){editGroup=g||null;removedIds=[];
+ $("stbox").hidden=pageType()==="in";setDS(g?gstat(g):"");
  lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit})):[];
  $("dt").textContent=(cur.kind==="in"?"进货入库":cur.name+" · 出货")+(g?"（修改）":"");
  $("date").value=g?g.date:today();$("note").value=g?(g.recs.find(r=>r.note)||{note:""}).note:"";
@@ -383,7 +401,7 @@ $("save").onclick=()=>{
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
  removedIds.forEach(id=>{tomb=tomb.filter(t=>t.id!==id);tomb.push({id,updated_at:now})});
  data=data.filter(r=>!removedIds.includes(r.id));
- lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note};
+ lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?dstatus:""};
   if(l.id)data=data.map(r=>r.id===l.id?rec:r);else data.push(rec);lastUnit=l.unit});
  saveT();persist();ym=date.slice(0,7);$("dlg").close();render()};
 $("del").onclick=()=>{if(!confirm("删除这一整笔记录？"))return;const now=Date.now();
@@ -400,39 +418,103 @@ $("um-add").onclick=()=>{const v=$("um-in").value.trim().slice(0,6);if(!v)return
 /* ---------- 导出 ---------- */
 const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
 const csvRow=a=>a.map(x=>typeof x==="number"?String(x):q(x)).join(",");
-async function shareText(name,text){
- const P=window.Capacitor&&Capacitor.Plugins;
+function b64(u8){let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+async function shareFile(name,payload,mime){
+ const P=window.Capacitor&&Capacitor.Plugins,bin=typeof payload!=="string";
  if(P&&P.Filesystem&&P.Share){
-  try{const w=await P.Filesystem.writeFile({path:name,data:text,directory:"CACHE",encoding:"utf8"});
+  try{const w=await P.Filesystem.writeFile(bin?{path:name,data:b64(payload),directory:"CACHE"}:{path:name,data:payload,directory:"CACHE",encoding:"utf8"});
    await P.Share.share({title:name,url:w.uri,dialogTitle:"保存或发送"})}catch(e){if(!/cancel/i.test(String(e)))alert("导出失败："+e)}
   return}
- const blob=new Blob([text],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob([payload],{type:mime});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
-function exportDelivery(month,name){
+/* 用画布画出表格，再把每页图片装进 PDF：中文、德文都能正常显示，不需要额外字体 */
+const PFONT='"Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
+function drawPages(m){
+ const PW=595,PH=842,M=40,SC=2,RH=22,pages=[];let cv,cx,y;
+ const newPage=()=>{cv=document.createElement("canvas");cv.width=PW*SC;cv.height=PH*SC;cx=cv.getContext("2d");cx.scale(SC,SC);
+  cx.fillStyle="#fff";cx.fillRect(0,0,PW,PH);cx.textBaseline="middle";pages.push(cv);y=M};
+ const fit=(t,w)=>{t=String(t);if(cx.measureText(t).width<=w)return t;while(t.length>1&&cx.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
+ const cell=(t,x,c,color,bold)=>{cx.font=(bold?"bold ":"")+"11px "+PFONT;cx.fillStyle=color||"#222";cx.textAlign=c.align==="r"?"right":"left";
+  cx.fillText(fit(t,c.w-12),c.align==="r"?x+c.w-6:x+6,y+RH/2)};
+ const header=()=>{cx.fillStyle="#efe6d8";cx.fillRect(M,y,PW-2*M,RH);let x=M;m.cols.forEach(c=>{cell(c.h,x,c,"#333",true);x+=c.w});y+=RH};
+ newPage();
+ cx.font="bold 20px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(m.title,M,y+12);y+=34;
+ cx.font="12px "+PFONT;cx.fillStyle="#555";m.meta.forEach(t=>{cx.fillText(t,M,y+8);y+=18});y+=8;
+ header();
+ m.rows.forEach((row,i)=>{
+  if(y+RH>PH-M-10){newPage();header()}
+  if(i%2){cx.fillStyle="#faf7f2";cx.fillRect(M,y,PW-2*M,RH)}
+  let x=M;m.cols.forEach((c,j)=>{const v=row[j];cell(typeof v==="object"?v.t:v,x,c,typeof v==="object"?v.c:null,false);x+=c.w});
+  cx.strokeStyle="#e6dfd5";cx.lineWidth=.5;cx.beginPath();cx.moveTo(M,y+RH);cx.lineTo(PW-M,y+RH);cx.stroke();y+=RH});
+ y+=12;if(y+RH*3>PH-M-10)newPage();
+ const room=()=>y+RH>PH-M-10;
+ cx.font="bold 13px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText("合计",M,y+RH/2);y+=RH;
+ m.totals.forEach(t=>{if(room()){newPage();cx.font="bold 13px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText("合计（续）",M,y+RH/2);y+=RH}
+  cx.font="12px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(fit(t[0],330),M+6,y+RH/2);
+  cx.textAlign="right";cx.fillText(t[1],M+420,y+RH/2);y+=RH});
+ y+=6;if(room())newPage();cx.font="12px "+PFONT;cx.fillStyle="#555";cx.textAlign="left";cx.fillText(m.summary,M+6,y+RH/2);
+ pages.forEach((c,i)=>{const g=c.getContext("2d");g.font="10px "+PFONT;g.fillStyle="#999";g.textAlign="center";g.textBaseline="middle";
+  g.fillText("第 "+(i+1)+" / "+pages.length+" 页　·　生成于 "+today(),PW/2,PH-24)});
+ return pages}
+function pdfFromJpegs(jpgs,pxW,pxH){
+ const W=595,H=842,enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{const u=typeof b==="string"?enc.encode(b):b;parts.push(u);len+=u.length};
+ const obj=(n,list)=>{offs[n]=len;push(n+" 0 obj\n");list.forEach(push);push("\nendobj\n")};
+ const n=jpgs.length;push("%PDF-1.4\n");
+ obj(1,["<< /Type /Catalog /Pages 2 0 R >>"]);
+ obj(2,["<< /Type /Pages /Kids [ "+jpgs.map((_,i)=>(5+3*i)+" 0 R").join(" ")+" ] /Count "+n+" >>"]);
+ jpgs.forEach((j,i)=>{const im=3+3*i,ct=4+3*i,pg=5+3*i,cs="q "+W+" 0 0 "+H+" 0 0 cm /Im0 Do Q";
+  obj(im,["<< /Type /XObject /Subtype /Image /Width "+pxW+" /Height "+pxH+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+j.length+" >>\nstream\n",j,"\nendstream"]);
+  obj(ct,["<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"]);
+  obj(pg,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+ct+" 0 R >>"])});
+ const total=3*n+3,xr=len;push("xref\n0 "+total+"\n0000000000 65535 f \n");
+ for(let k=1;k<total;k++)push(String(offs[k]).padStart(10,"0")+" 00000 n \n");
+ push("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");
+ const out=new Uint8Array(len);let o=0;parts.forEach(u=>{out.set(u,o);o+=u.length});return out}
+function makePDF(m){const pages=drawPages(m);
+ const jpgs=pages.map(c=>{const t=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]);const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u});
+ return pdfFromJpegs(jpgs,pages[0].width,pages[0].height)}
+function exportDelivery(month,name,fmt){
  const L=data.filter(r=>r.type==="out"&&r.cust&&r.date.startsWith(month)&&(!name||r.cust===name))
   .sort((a,b)=>a.date.localeCompare(b.date)||a.cust.localeCompare(b.cust,"zh")||a.id-b.id);
  if(!L.length){alert(month+" 没有送货记录");return}
- const rows=[];
- if(name){const c=custs.find(x=>x.name===name)||{};rows.push(["顾客",name],["电话",c.phone||""],["地址",c.addr||""],["月份",month],[])}
- else rows.push(["月份",month],["顾客","全部顾客"],[]);
- rows.push(["日期","顾客","商品名称","数量","单位","备注"]);
- L.forEach(r=>rows.push([r.date,r.cust,r.item,r.qty,r.unit,r.note||""]));
+ const st=r=>r.status==="delivered"?"已送达":"未送达";
  const t=new Map();L.forEach(r=>{const k=r.item+"\u0001"+r.unit;t.set(k,(t.get(k)||0)+r.qty)});
- rows.push([],["合计"]);
- [...t.entries()].sort((a,b)=>a[0].localeCompare(b[0],"zh")).forEach(([k,v])=>{const [i,u]=k.split("\u0001");rows.push(["","",i,rnd(v),u,""])});
- shareText("送货明细-"+month+"-"+(name||"全部顾客")+".csv","\ufeff"+rows.map(csvRow).join("\n"))}
-$("xd-btn").onclick=()=>{
- const ms=[...new Set(data.filter(r=>r.type==="out").map(r=>r.date.slice(0,7)).concat([today().slice(0,7)]))].sort().reverse();
+ const tot=[...t.entries()].sort((a,b)=>a[0].localeCompare(b[0],"zh")).map(([k,v])=>{const [i,u]=k.split("\u0001");return[i,rnd(v),u]});
+ const gs=groups(L),done=gs.filter(g=>gstat(g)==="delivered").length,todo=gs.length-done;
+ const base="送货明细-"+month+"-"+(name||"全部顾客");
+ const c=name?(custs.find(x=>x.name===name)||{}):null;
+ if(fmt==="csv"){
+  const rows=[];
+  if(name)rows.push(["顾客",name],["电话",c.phone||""],["地址",c.addr||""],["月份",month],[]);else rows.push(["月份",month],["顾客","全部顾客"],[]);
+  rows.push(["日期","顾客","商品名称","数量","单位","状态","备注"]);
+  L.forEach(r=>rows.push([r.date,r.cust,r.item,r.qty,r.unit,st(r),r.note||""]));
+  rows.push([],["合计"]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[2],"",""]));
+  rows.push([],["已送达",done+" 次"],["未送达",todo+" 次"]);
+  shareFile(base+".csv","\ufeff"+rows.map(csvRow).join("\n"),"text/csv;charset=utf-8");return}
+ const colr=r=>r.status==="delivered"?"#1f7a4d":"#c0452f";
+ const m={title:"Lofla 送货明细",
+  meta:(name?["顾客："+name+(c.phone?"　　电话："+c.phone:""),c.addr?"地址："+c.addr:null,"月份："+month]:["月份："+month,"顾客：全部顾客"]).filter(Boolean),
+  cols:name?[{h:"日期",w:70},{h:"商品名称",w:190},{h:"数量",w:60,align:"r"},{h:"单位",w:45},{h:"状态",w:55},{h:"备注",w:95}]
+   :[{h:"日期",w:62},{h:"顾客",w:85},{h:"商品名称",w:140},{h:"数量",w:55,align:"r"},{h:"单位",w:38},{h:"状态",w:50},{h:"备注",w:85}],
+  rows:L.map(r=>name?[r.date,r.item,fq(r.qty),r.unit,{t:st(r),c:colr(r)},r.note||""]:[r.date,r.cust,r.item,fq(r.qty),r.unit,{t:st(r),c:colr(r)},r.note||""]),
+  totals:tot.map(x=>[x[0],fq(x[1])+" "+x[2]]),
+  summary:"共 "+gs.length+" 次送货：已送达 "+done+" 次，未送达 "+todo+" 次"};
+ try{shareFile(base+".pdf",makePDF(m),"application/pdf")}catch(e){alert("生成 PDF 失败："+e)}}
+function openExport(month,cust){
+ const ms=[...new Set(data.filter(r=>r.type==="out").map(r=>r.date.slice(0,7)).concat([today().slice(0,7)]))];
+ if(month&&!ms.includes(month))ms.push(month);ms.sort().reverse();
  const fill=(sel,opts)=>{sel.textContent="";opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.append(o)})};
  fill($("x-month"),ms.map(m=>[m,m.slice(0,4)+" 年 "+Number(m.slice(5))+" 月"]));
  fill($("x-cust"),[["","全部顾客"]].concat([...custs].sort((a,b)=>a.name.localeCompare(b.name,"zh")).map(c=>[c.name,c.name])));
- if(cur&&cur.kind==="c")$("x-cust").value=cur.name;
- $("xdlg").showModal()};
+ $("x-month").value=month||ms[0];$("x-cust").value=cust||"";$("x-fmt").value=LS.get("stock_fmt","pdf")==="csv"?"csv":"pdf";
+ $("xdlg").showModal()}
+$("xd-btn").onclick=()=>openExport(cur?ym:null,cur&&cur.kind==="c"?cur.name:null);
 $("x-cancel").onclick=()=>$("xdlg").close();
-$("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null;$("xdlg").close();exportDelivery(m,c)};
+$("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$("x-fmt").value;LS.set("stock_fmt",f);$("xdlg").close();exportDelivery(m,c,f)};
 $("exp-csv").onclick=()=>{if(!data.length){alert("还没有数据可导出");return}
- const rows=["日期,类型,商品名称,顾客名字,数量,单位,备注"].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(r=>csvRow([r.date,TL[r.type],r.item,r.cust||"",r.qty,r.unit,r.note||""])));
- shareText("lofla库存本-"+today()+".csv","\ufeff"+rows.join("\n"))};
+ const rows=["日期,类型,商品名称,顾客名字,数量,单位,备注,状态"].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(r=>csvRow([r.date,TL[r.type],r.item,r.cust||"",r.qty,r.unit,r.note||"",r.status==="delivered"?"已送达":""])));
+ shareFile("lofla库存本-"+today()+".csv","\ufeff"+rows.join("\n"),"text/csv;charset=utf-8")};
 function parseCSV(t){const out=[];let row=[],f="",inq=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
  else if(c==='"')inq=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);out.push(row);row=[];f=""}else if(c!=="\r")f+=c}
@@ -444,7 +526,7 @@ $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
  if(!confirm("导入 "+rows.length+" 条记录并与现有数据合并？"))return;
  rows.forEach(x=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=x[1]==="进货"?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
-  data.push({id:newId(),updated_at:Date.now(),date:x[0],type:ty,item:it,cust:ty==="out"?cu:"",qty:rnd(parseFloat(x[4])),unit:un,note:(x[6]||"").slice(0,200)})});
+  data.push({id:newId(),updated_at:Date.now(),date:x[0],type:ty,item:it,cust:ty==="out"?cu:"",qty:rnd(parseFloat(x[4])),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"&&(x[7]||"").trim()==="已送达"?"delivered":""})});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
@@ -537,12 +619,12 @@ function updateSyncUI(){
  $("a-out").hidden=!!S.token;$("a-in").hidden=!S.token;
  $("a-who").textContent=S.email||"";$("a-state").textContent=syncMsg||(S.lastSync?"上次同步 "+new Date(S.lastSync).toLocaleString("zh-CN"):"尚未同步")}
 function scheduleSync(){if(!S.token)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(),1500)}
-const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",updated_at:r.updated_at});
+const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",status:r.status==="delivered"?"delivered":"",updated_at:r.updated_at});
 function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r.id),r]));const tm=new Map(tomb.map(t=>[String(t.id),t.updated_at]));
  list.forEach(w=>{const k=String(w.id),l=m.get(k);
   if(w.deleted){if(l&&(l.updated_at||0)<=w.updated_at){m.delete(k);pulled.add(k);ch=true}return}
   if(tm.has(k)&&tm.get(k)>=w.updated_at)return;
-  if(!l||(l.updated_at||0)<w.updated_at){m.set(k,{id:Number(w.id),type:w.type,qty:w.qty,unit:w.unit,item:w.item,cust:w.cust||"",date:w.date,note:w.note||"",updated_at:w.updated_at});pulled.add(k);ch=true}});
+  if(!l||(l.updated_at||0)<w.updated_at){m.set(k,{id:Number(w.id),type:w.type,qty:w.qty,unit:w.unit,item:w.item,cust:w.cust||"",date:w.date,note:w.note||"",status:w.status==="delivered"?"delivered":"",updated_at:w.updated_at});pulled.add(k);ch=true}});
  if(ch){data=[...m.values()];persistRaw()}return ch}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
