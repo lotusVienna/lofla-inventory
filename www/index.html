@@ -23,9 +23,16 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 96px}
 .day{font-size:13px;color:var(--mute);margin:18px 4px 6px;display:flex;justify-content:space-between}
 .item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:6px;width:100%;text-align:left;color:var(--ink);font:inherit;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .item .c{flex:1;min-width:0}.item .n{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item.grp{flex-direction:column;align-items:stretch;gap:4px;cursor:default}
-.item.grp .ln{display:flex;justify-content:space-between;gap:12px}
+.item.grp{flex-direction:column;align-items:stretch;gap:6px;cursor:default}
+.item.grp .ln{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item.grp .ln>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.lr2{display:flex;align-items:center;gap:8px;flex:none}
+.item.grp .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
 .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}.amt.in{color:var(--in)}.amt.out{color:var(--out)}.amt.zero{color:var(--mute)}
+.pill{border:1px solid var(--out);color:var(--out);background:none;border-radius:16px;padding:5px 14px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.sm{padding:3px 10px;font-size:12px}
+.pill.ok{background:var(--in);border-color:var(--in);color:var(--on)}
+.pill.part{border-color:var(--acc);color:var(--acc)}
 .empty{text-align:center;color:var(--mute);padding:40px 0;line-height:1.7}
 .fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--acc);color:var(--on);border:0;border-radius:28px;height:56px;padding:0 24px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .sg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -39,7 +46,9 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 96px}
 .btn-add{display:block;width:100%;height:46px;margin:10px 0 6px;border:1px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font:inherit;font-weight:700}
 .dangerbtn{display:block;width:100%;height:44px;margin-top:18px;border:1px solid var(--out);border-radius:12px;background:none;color:var(--out);font:inherit;font-weight:700}
 html{scrollbar-gutter:stable}
-html.lock,html.lock body{overflow:hidden;touch-action:none}
+html.lock{overflow:hidden}
+body.locked{position:fixed;left:0;right:0;width:100%;margin:0 auto;overflow:hidden}
+.addr{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
 dialog{max-height:88vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,520px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -49,16 +58,13 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 .cats button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:20px;padding:8px 12px;font:inherit;font-size:14px}
 .cats button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .ln2{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
-.ln2 .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ln2 .lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .ln2 .lh .x{width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:16px}
 .ln2 .lr{display:flex;gap:8px}.ln2 .lr input{flex:1;min-width:0;font-size:22px;font-weight:700}.ln2 .lr select{width:42%;flex:none}
 .act{display:flex;gap:8px;margin-top:16px}
 .act button{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:700}
 .act .ok{background:var(--acc);color:var(--on);border-color:var(--acc)}.act .del{color:var(--out)}
 .hint{font-size:12px;color:var(--mute);margin-top:6px}
-.item.grp .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
-.pill{border:1px solid var(--out);color:var(--out);background:none;border-radius:16px;padding:5px 14px;font:inherit;font-size:13px;font-weight:700}
-.pill.ok{background:var(--in);border-color:var(--in);color:var(--on)}
 .warn{font-size:13px;color:var(--out);margin-top:6px}
 </style>
 </head>
@@ -80,6 +86,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 
 <div id="page" hidden>
  <div class="top"><button id="back" aria-label="返回">‹</button><h1 id="pt"></h1><button id="pinfo" aria-label="顾客信息">ⓘ</button></div>
+ <button class="item" id="paddr" hidden style="margin:10px 0 0"><span style="font-size:20px">📍</span><div class="c"><div class="addr" id="paddr-t" style="overflow-wrap:anywhere"></div><div class="n">点击导航</div></div></button>
  <div class="top" style="margin-top:12px"><button id="prev" aria-label="上个月">‹</button><h1 id="pmt" style="font-size:16px"></h1><button id="next" aria-label="下个月">›</button></div>
  <div class="sum"><div style="font-size:13px;opacity:.85" id="plab"></div><div class="bal" id="pbal"></div><div class="row" id="pst" style="margin-bottom:4px"></div><div class="row" id="ptot"></div></div>
  <button class="mi" id="pexp" style="text-align:center"></button>
@@ -94,6 +101,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <button class="mi" id="sum-btn">月度汇总</button>
 <button class="mi" id="xd-btn">导出送货明细</button>
 <button class="mi" id="um-btn">单位管理</button>
+<button class="mi" id="lang-btn">语言 / Sprache</button>
 <button class="mi" id="acct-btn">账号与同步</button>
 <button class="mi" id="exp-csv">导出全部记录（备份）</button>
 <button class="mi" id="imp-btn">导入 CSV</button>
@@ -103,12 +111,30 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div class="act"><button id="m-close">关闭</button></div>
 </dialog>
 
+<dialog id="ldlg">
+<div style="font-weight:700;font-size:17px;margin-bottom:10px">语言 / Sprache</div>
+<div class="sg" id="lseg"><button data-l="zh">中文</button><button data-l="de">Deutsch</button></div>
+<div class="act"><button id="l-close">关闭</button></div>
+</dialog>
+
+<dialog id="ndlg">
+<div style="font-weight:700;font-size:17px;margin-bottom:4px">导航</div>
+<div id="n-addr" style="font-size:14px;color:var(--mute);margin-bottom:12px;overflow-wrap:anywhere"></div>
+<button class="mi" id="n-gmaps">Google 地图导航</button>
+<button class="mi" id="n-apple" hidden>Apple 地图导航</button>
+<button class="mi" id="n-geo">用其他地图软件打开</button>
+<button class="mi" id="n-copy">复制地址</button>
+<div id="n-msg" class="hint" style="text-align:center;min-height:16px"></div>
+<div class="act"><button id="n-close">关闭</button></div>
+</dialog>
+
 <dialog id="xdlg">
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">导出送货明细</div>
 <label>月份</label><select id="x-month"></select>
 <label>顾客</label><select id="x-cust"></select>
 <label>格式</label><select id="x-fmt"><option value="pdf">PDF（方便打印、发给顾客）</option><option value="csv">CSV（用 Excel 打开）</option></select>
-<div class="hint">每条记录都带「已送达 / 未送达」状态，末尾有当月各商品合计。</div>
+<label>文件语言</label><select id="x-lang"><option value="de">Deutsch</option><option value="zh">中文</option></select>
+<div class="hint">每条商品都带送达状态，末尾有当月各商品合计。</div>
 <div class="act"><button id="x-cancel">取消</button><button class="ok" id="x-go">导出</button></div>
 </dialog>
 
@@ -117,7 +143,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div class="hint" style="margin:0 0 8px">点单位即可删除，已有记录不受影响。</div>
 <div class="cats" id="um-list"></div>
 <label>添加单位</label>
-<div style="display:flex;gap:8px"><input id="um-in" type="text" maxlength="6" placeholder="如 箱、包、个、kg"><button class="mb" id="um-add" style="width:80px;font-size:15px">添加</button></div>
+<div style="display:flex;gap:8px"><input id="um-in" type="text" maxlength="6" placeholder="如 箱、包、个、kg"><button class="mb" id="um-add" style="width:90px;font-size:15px">添加</button></div>
 <div class="act"><button class="ok" id="um-close">完成</button></div>
 </dialog>
 
@@ -166,7 +192,6 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <dialog id="dlg">
 <div id="dt" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="date" type="date">
-<div id="stbox" hidden><label>送货状态</label><div class="sg" id="stseg"><button data-s="" class="on">未送达</button><button data-s="delivered">已送达</button></div></div>
 <label>商品（可多选）</label>
 <input id="ifilter" type="search" placeholder="筛选商品…" hidden style="margin-bottom:8px;height:38px;font-size:14px">
 <div class="cats" id="items"></div>
@@ -181,24 +206,115 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 const $=id=>document.getElementById(id);
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- 中文 / Deutsch ---------- */
+const DE={
+"搜索顾客":"Kunden suchen","首页":"Start","库存":"Lager","进货入库":"Wareneingang","+ 新增顾客":"+ Neuer Kunde",
+"点顾客查看记录并记一笔，长按顾客修改信息":"Kunde antippen für Einträge und neue Lieferung, lang drücken zum Bearbeiten",
+"当前库存":"Lagerbestand","+ 记一笔":"+ Eintrag","长按一条记录可以修改或删除":"Eintrag lang drücken zum Bearbeiten oder Löschen",
+"菜单":"Menü","月度汇总":"Monatsübersicht","导出送货明细":"Lieferübersicht exportieren","单位管理":"Einheiten verwalten",
+"账号与同步":"Konto & Sync","导出全部记录（备份）":"Alle Einträge exportieren (Backup)","导入 CSV":"CSV importieren","检查更新":"Nach Update suchen","关闭":"Schließen",
+"月份":"Monat","顾客":"Kunde","格式":"Format","PDF（方便打印、发给顾客）":"PDF (zum Drucken und Senden)","CSV（用 Excel 打开）":"CSV (für Excel)",
+"文件语言":"Sprache der Datei","每条商品都带送达状态，末尾有当月各商品合计。":"Jeder Artikel mit Lieferstatus, am Ende die Summen pro Artikel.",
+"取消":"Abbrechen","导出":"Exportieren",
+"点单位即可删除，已有记录不受影响。":"Zum Löschen Einheit antippen. Bestehende Einträge bleiben unverändert.","添加单位":"Einheit hinzufügen",
+"如 箱、包、个、kg":"z. B. Karton, Pack, Stk, kg","添加":"Hinzufügen","完成":"Fertig",
+"顾客信息":"Kundendaten","新增顾客":"Neuer Kunde","名字":"Name","电话（选填）":"Telefon (optional)","地址（选填）":"Adresse (optional)","备注（选填）":"Notiz (optional)",
+"保存":"Speichern","删除顾客":"Kunde löschen","更新":"Update","打开安装界面":"Installation öffnen","用浏览器下载":"Im Browser herunterladen",
+"用邮箱登录后，记录会同步到云端，可在手机和电脑网页上共用，换手机也不会丢。本机现有记录会在登录后上传。":"Nach der Anmeldung per E-Mail werden die Einträge in der Cloud gesichert und auf Handy und PC geteilt. Vorhandene Einträge auf diesem Gerät werden nach der Anmeldung hochgeladen.",
+"邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
+"删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
+"日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
+"备注":"Bemerkung","点击导航":"Zum Navigieren antippen","导航":"Navigation","Google 地图导航":"Navigation mit Google Maps","Apple 地图导航":"Navigation mit Apple Karten","用其他地图软件打开":"In anderer Karten-App öffnen","复制地址":"Adresse kopieren","地址已复制":"Adresse kopiert","选填":"optional","删除":"Löschen","返回":"Zurück","上个月":"Vormonat","下个月":"Folgemonat",
+/* 动态文字 */
+"未送达":"Offen","已送达":"Geliefert","部分送达":"Teilweise","全部已送达":"Alles geliefert","共 {n} 项":"{n} Positionen","{n} 次":"{n}×",
+"本月送货":"Lieferungen diesen Monat","本月进货":"Wareneingänge diesen Monat","{a} 项已送达 · {b} 项未送达":"{a} geliefert · {b} offen",
+"这个月还没有记录":"Noch keine Einträge in diesem Monat","这个月还没有记录<br>点右下角「记一笔」开始":"Noch keine Einträge in diesem Monat<br>Unten rechts auf „+ Eintrag“ tippen",
+"导出 {m}送货明细（PDF / CSV）":"Lieferübersicht {m} exportieren (PDF / CSV)",
+"记录进货、补充库存 · 本月 {n} 次":"Wareneingang erfassen · diesen Monat {n}×",
+"还没有顾客<br>点上面的「+ 新增顾客」添加":"Noch keine Kunden<br>Oben auf „+ Neuer Kunde“ tippen","没有找到相关顾客":"Keine Kunden gefunden",
+"点击查看记录并记一笔":"Antippen für Einträge","上次 {d}":"Zuletzt {d}","未送达 {n}":"Offen {n}",
+"{n} 种商品":"{n} Artikel","库存为负：{n} 种（出货多于进货）":"Negativer Bestand: {n} Artikel (mehr Ausgang als Eingang)","进货和出货自动计算":"Wird aus Wareneingang und -ausgang berechnet",
+"还没有库存<br>在「进货入库」里先记一笔进货":"Noch kein Bestand<br>Zuerst unter „Wareneingang“ einen Eingang erfassen","进货 {a} · 出货 {b}":"Eingang {a} · Ausgang {b}",
+"{c} · 出货":"{c} · Lieferung","{t}（修改）":"{t} (Bearbeiten)",
+"在上面点选商品（可以选多个），再分别填写数量":"Oben Artikel antippen (mehrere möglich), dann Mengen eingeben",
+"数量":"Menge","选择单位":"Einheit wählen","＋ 新单位…":"＋ Neue Einheit…","新单位名称（如 箱、包、个、kg）":"Name der neuen Einheit (z. B. Karton, Pack, Stk, kg)",
+"现有库存 {s} {u}":"Bestand {s} {u}","现有库存 {s} {u}（不够，出货后会变成 {r}）":"Bestand {s} {u} (reicht nicht – danach {r})",
+"请先点选商品":"Bitte zuerst Artikel auswählen","请填写「{i}」的数量":"Bitte Menge für „{i}“ eingeben","请选择「{i}」的单位":"Bitte Einheit für „{i}“ wählen",
+"删除这一整笔记录？":"Diesen ganzen Eintrag löschen?","+ 新增商品":"+ Neuer Artikel","新商品名称":"Name des neuen Artikels",
+"从列表删除「{n}」？\n已有记录不受影响。":"„{n}“ aus der Liste entfernen?\nBestehende Einträge bleiben unverändert.",
+"请填写顾客名字":"Bitte Namen eingeben","已经有同名顾客":"Kunde mit diesem Namen existiert bereits",
+"删除顾客「{n}」？\n他的 {c} 条记录也会一起删除，库存会相应变化，无法恢复。":"Kunde „{n}“ löschen?\nSeine {c} Einträge werden ebenfalls gelöscht, der Bestand ändert sich entsprechend. Das kann nicht rückgängig gemacht werden.",
+"删除顾客「{n}」？":"Kunde „{n}“ löschen?","还没有单位":"Noch keine Einheiten","删除单位「{u}」？已有记录不受影响。":"Einheit „{u}“ löschen? Bestehende Einträge bleiben unverändert.",
+"{m} 没有送货记录":"Keine Lieferungen in {m}","生成 PDF 失败：{e}":"PDF konnte nicht erstellt werden: {e}","导出失败：{e}":"Export fehlgeschlagen: {e}",
+"还没有数据可导出":"Keine Daten zum Exportieren","全部顾客":"Alle Kunden",
+"没有识别到有效记录，请使用本软件导出的备份 CSV":"Keine gültigen Einträge erkannt. Bitte ein mit dieser App exportiertes Backup-CSV verwenden.",
+"导入 {n} 条记录并与现有数据合并？":"{n} Einträge importieren und mit vorhandenen Daten zusammenführen?",
+"按商品":"Nach Artikel","商品":"Artikel","进货":"Eingang","出货":"Ausgang","净增减":"Saldo","进货次数":"Eingänge","送货次数":"Lieferungen",
+"这一年还没有记录":"Noch keine Einträge in diesem Jahr",
+"正在下载 v{v} …":"Lade v{v} herunter …",
+"下载完成，请在弹出的界面点「安装」。如果提示不允许安装，请按提示开启「允许安装应用」，再回来点下面的「打开安装界面」。":"Download abgeschlossen. Bitte im erscheinenden Fenster auf „Installieren“ tippen. Falls die Installation nicht erlaubt ist, „Apps installieren erlauben“ aktivieren und hier „Installation öffnen“ tippen.",
+"无法打开安装界面：{e}":"Installation konnte nicht geöffnet werden: {e}","下载或安装失败：{e}\n可以点「用浏览器下载」改用浏览器。":"Download oder Installation fehlgeschlagen: {e}\nAlternativ „Im Browser herunterladen“ tippen.",
+"检查更新仅在 App 内可用":"Update-Suche nur in der App verfügbar","当前版本 v{v}":"Aktuelle Version v{v}",
+"发现新版本 v{l}（当前 v{c}）\n\n{b}\n\n现在下载并安装吗？":"Neue Version v{l} gefunden (aktuell v{c})\n\n{b}\n\nJetzt herunterladen und installieren?",
+"已是最新版本（v{c}）":"Sie haben die neueste Version (v{c})","检查更新失败，请检查网络":"Update-Suche fehlgeschlagen. Bitte Netzwerk prüfen",
+"未登录，记录仅保存在本机":"Nicht angemeldet – Einträge nur auf diesem Gerät","已同步 {t}":"Synchronisiert {t}","尚未同步":"Noch nicht synchronisiert","上次同步 {t}":"Zuletzt synchronisiert {t}",
+"同步中…":"Synchronisiere …","登录已过期，请重新登录":"Anmeldung abgelaufen. Bitte erneut anmelden","离线，稍后自动重试":"Offline – Wiederholung folgt automatisch","请求失败":"Anfrage fehlgeschlagen",
+"发送中…":"Sende …","验证码已发送到 {e}，10 分钟内有效，没收到请看垃圾邮件":"Code an {e} gesendet, 10 Minuten gültig. Bitte auch den Spam-Ordner prüfen.",
+"发送失败，请检查网络":"Senden fehlgeschlagen. Bitte Netzwerk prüfen","请输入 6 位验证码":"Bitte 6-stelligen Code eingeben","登录中…":"Anmeldung …",
+"本机的 {n} 条记录来自另一个账号（{a}）。登录 {b} 后会合并上传到这个账号，继续吗？":"Die {n} Einträge auf diesem Gerät gehören zu einem anderen Konto ({a}). Nach der Anmeldung mit {b} werden sie in dieses Konto übernommen. Fortfahren?",
+"登录成功":"Angemeldet","登录失败，请检查网络":"Anmeldung fehlgeschlagen. Bitte Netzwerk prüfen","重新获取":"Erneut anfordern","退出登录？":"Abmelden?",
+"是否同时清除本机的记录？\n云端数据会保留，再次登录即可恢复。\n\n确定：清除本机　取消：保留本机":"Auch die Einträge auf diesem Gerät löschen?\nDie Cloud-Daten bleiben erhalten und kommen nach erneuter Anmeldung zurück.\n\nOK: Gerät leeren   Abbrechen: behalten",
+"将永久删除云端账号和云端的全部记录，无法恢复。本机数据不会被删除。继续吗？":"Das Cloud-Konto und alle Cloud-Einträge werden dauerhaft gelöscht. Daten auf diesem Gerät bleiben erhalten. Fortfahren?",
+"再确认一次：删除云端账号和数据？":"Noch einmal bestätigen: Cloud-Konto und Daten löschen?","云端账号和数据已删除":"Cloud-Konto und Daten gelöscht","删除失败，请检查网络":"Löschen fehlgeschlagen. Bitte Netzwerk prüfen",
+"无法保存：浏览器禁止了本地存储":"Speichern nicht möglich: Der Browser blockiert den lokalen Speicher",
+"尝试次数过多，请稍后再试":"Zu viele Versuche. Bitte später erneut versuchen","服务器错误":"Serverfehler","未登录或登录已过期":"Nicht angemeldet oder Anmeldung abgelaufen",
+"请 60 秒后再获取验证码":"Bitte 60 Sekunden warten, bevor ein neuer Code angefordert wird","请求太频繁，请稍后再试":"Zu viele Anfragen. Bitte später erneut versuchen",
+"请求格式错误":"Ungültige Anfrage","邮件发送失败，请稍后重试":"E-Mail konnte nicht gesendet werden. Bitte später erneut versuchen","邮箱格式不正确":"Ungültige E-Mail-Adresse",
+"验证码不正确":"Code ist falsch","验证码已失效，请重新获取":"Code ist abgelaufen. Bitte neu anfordern","验证码格式不正确":"Ungültiges Code-Format",
+/* 导出文件内容 */
+"Lofla 送货明细":"Lofla Lieferübersicht","顾客：":"Kunde: ","电话：":"Telefon: ","地址：":"Adresse: ","月份：":"Monat: ","商品名称":"Artikel","单位":"Einheit","状态":"Status","合计":"Summe","合计（续）":"Summe (Forts.)",
+"第 {i} / {n} 页　·　生成于 {d}":"Seite {i} / {n}　·　erstellt am {d}","共 {n} 项：已送达 {a} 项，未送达 {b} 项":"{n} Positionen: {a} geliefert, {b} offen","电话":"Telefon","地址":"Adresse"
+};
+let LANG=LS.get("stock_lang",null);
+if(LANG!=="de"&&LANG!=="zh")LANG=(navigator.language||"").toLowerCase().startsWith("de")?"de":"zh";
+const tr=(l,k,v)=>{let s=(l==="de"&&DE[k])||k;if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
+const t=(k,v)=>tr(LANG,k,v);
+const MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const fmtMonth=(ym,l)=>{const [y,m]=ym.split("-");return l==="de"?MN[+m-1]+" "+y:y+" 年 "+Number(m)+" 月"};
+const mName=(m,l)=>l==="de"?MN[m-1]:m+" 月";
+const fmtDay=(d,l)=>l==="de"?d.slice(8)+"."+d.slice(5,7)+".":Number(d.slice(5,7))+"月"+Number(d.slice(8))+"日";
+const fmtDate=(d,l)=>l==="de"?d.slice(8)+"."+d.slice(5,7)+"."+d.slice(0,4):d;
+function applyStatic(){
+ document.documentElement.lang=LANG==="de"?"de":"zh-CN";
+ document.querySelectorAll("body *").forEach(el=>{
+  if(!el.children.length&&el.tagName!=="SCRIPT"&&el.tagName!=="STYLE"){
+   if(el._zh===undefined){const tx=el.textContent.trim();el._zh=DE[tx]!==undefined?tx:null}
+   if(el._zh)el.textContent=tr(LANG,el._zh)}
+  ["placeholder","aria-label"].forEach(a=>{if(el.hasAttribute(a)){const k="_zh_"+a;
+   if(el[k]===undefined){const v=el.getAttribute(a);el[k]=DE[v]!==undefined?v:null}
+   if(el[k])el.setAttribute(a,tr(LANG,el[k]))}})});
+ $("inbox").firstChild.firstChild.textContent=t("进货入库");
+ document.querySelectorAll("#lseg button").forEach(b=>b.classList.toggle("on",b.dataset.l===LANG))}
+
 const okA=(a,n,m)=>Array.isArray(a)?a.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,m)).slice(0,n):[];
 const normC=a=>{const out=[],seen=new Set();(Array.isArray(a)?a:[]).forEach(x=>{if(typeof x==="string")x={name:x};if(!x||typeof x.name!=="string")return;
  const name=x.name.trim().slice(0,40);if(!name||seen.has(name))return;seen.add(name);
  out.push({name,phone:String(x.phone||"").slice(0,40),addr:String(x.addr||"").slice(0,200),note:String(x.note||"").slice(0,200)})});return out.slice(0,500)};
-let units=LS.get("stock_units",null);units=Array.isArray(units)?okA(units,200,12):["个","箱","包"];
+let units=LS.get("stock_units",null);units=Array.isArray(units)?okA(units,200,12):(LANG==="de"?["Stk","Karton","Pack"]:["个","箱","包"]);
 let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",[]));
 const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
-let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="",dstatus="";
+let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
 function load(){data=LS.get("stock_data",[]);if(!Array.isArray(data))data=[]}
-function persistRaw(){try{localStorage.setItem("stock_data",JSON.stringify(data))}catch(e){alert("无法保存：浏览器禁止了本地存储")}}
+function persistRaw(){try{localStorage.setItem("stock_data",JSON.stringify(data))}catch(e){alert(t("无法保存：浏览器禁止了本地存储"))}}
 function persist(){persistRaw();scheduleSync()}
 const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 const rnd=n=>Math.round(n*1000)/1000;
-const fq=n=>rnd(n).toLocaleString("zh-CN",{maximumFractionDigits:3});
+const fnum=(n,l)=>rnd(n).toLocaleString(l==="de"?"de-DE":"zh-CN",{maximumFractionDigits:3});
+const fq=n=>fnum(n,LANG);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const TL={in:"进货",out:"出货"};
 const byNew=(a,b)=>b.date.localeCompare(a.date)||b.id-a.id;
 function ensureCusts(){const names=new Set(custs.map(c=>c.name));let ch=false;
  data.forEach(r=>{if(r.cust&&!names.has(r.cust)){custs.push({name:r.cust,phone:"",addr:"",note:""});names.add(r.cust);ch=true}});
@@ -211,8 +327,8 @@ function stockRows(){const m=new Map();
  m.forEach(o=>{o.stock=rnd(o.in-o.out)});return[...m.values()]}
 function stockByItem(){const g=new Map();
  stockRows().forEach(o=>{let x=g.get(o.item);if(!x){x={item:o.item,units:[],last:""};g.set(o.item,x)}x.units.push(o);if(o.last>x.last)x.last=o.last});
- g.forEach(x=>x.units.sort((a,b)=>a.unit.localeCompare(b.unit,"zh")));
- return[...g.values()].sort((a,b)=>b.last.localeCompare(a.last)||a.item.localeCompare(b.item,"zh"))}
+ g.forEach(x=>x.units.sort((a,b)=>a.unit.localeCompare(b.unit)));
+ return[...g.values()].sort((a,b)=>b.last.localeCompare(a.last)||a.item.localeCompare(b.item))}
 const stockText=x=>x.units.map(u=>fq(u.stock)+" "+u.unit).join(" · ");
 function stockOf(item,unit,excl){let s=0;data.forEach(r=>{if(r.item===item&&r.unit===unit&&!(excl&&excl.includes(r.id)))s+=r.type==="in"?r.qty:-r.qty});return rnd(s)}
 
@@ -230,31 +346,34 @@ function press(el,tap,long){let tm=null,fired=false;
 function lastDeliv(){const m={};data.forEach(r=>{if(r.cust&&r.type==="out"&&(!m[r.cust]||r.date>m[r.cust]))m[r.cust]=r.date});return m}
 function renderHome(){
  const ld=lastDeliv(),qv=$("q").value.trim().toLowerCase();
- const un={};groups(data.filter(r=>r.type==="out"&&r.cust&&r.status!=="delivered")).forEach(g=>{un[g.cust]=(un[g.cust]||0)+1});
+ const un={};data.forEach(r=>{if(r.type==="out"&&r.cust&&r.status!=="delivered")un[r.cust]=(un[r.cust]||0)+1});
  const inN=data.filter(r=>r.type==="in"&&!r.cust&&r.date.startsWith(today().slice(0,7)));
- $("inbox-n").textContent="记录进货、补充库存 · 本月 "+groups(inN).length+" 次";
+ $("inbox-n").textContent=t("记录进货、补充库存 · 本月 {n} 次",{n:groups(inN).length});
  let L=custs.filter(c=>!qv||[c.name,c.phone,c.addr].join(" ").toLowerCase().includes(qv));
- L=[...L].sort((a,b)=>(ld[b.name]||"").localeCompare(ld[a.name]||"")||a.name.localeCompare(b.name,"zh"));
+ L=[...L].sort((a,b)=>(ld[b.name]||"").localeCompare(ld[a.name]||"")||a.name.localeCompare(b.name));
  const el=$("clist");el.textContent="";
- if(!custs.length){el.innerHTML='<div class="empty">还没有顾客<br>点上面的「+ 新增顾客」添加</div>';return}
- if(!L.length){el.innerHTML='<div class="empty">没有找到相关顾客</div>';return}
+ if(!custs.length){el.innerHTML='<div class="empty">'+t("还没有顾客<br>点上面的「+ 新增顾客」添加")+'</div>';return}
+ if(!L.length){el.innerHTML='<div class="empty">'+t("没有找到相关顾客")+'</div>';return}
  L.forEach(c=>{const b=mk("div","item");
   b.innerHTML='<div class="c"><div style="font-weight:700"></div><div class="n"></div></div><div class="amt zero"></div>';
   b.querySelector(".c div").textContent=c.name;
-  b.querySelector(".n").textContent=[c.phone,c.addr].filter(Boolean).join(" · ")||"点击查看记录并记一笔";
+  const ne=b.querySelector(".n");
+  if(c.phone||c.addr){if(c.phone)ne.append(document.createTextNode(c.phone+(c.addr?" · ":"")));
+   if(c.addr){const a=mk("span","addr",c.addr);a.onclick=e=>{e.stopPropagation();openNav(c.addr)};ne.append(a)}}
+  else ne.textContent=t("点击查看记录并记一笔");
   const am=b.querySelector(".amt");
-  if(un[c.name]){am.textContent="未送达 "+un[c.name];am.className="amt out"}else am.textContent=ld[c.name]?"上次 "+ld[c.name].slice(5):"";
+  if(un[c.name]){am.textContent=t("未送达 {n}",{n:un[c.name]});am.className="amt out"}else am.textContent=ld[c.name]?t("上次 {d}",{d:fmtDay(ld[c.name],LANG)}):"";
   press(b,()=>openPage({kind:"c",name:c.name}),()=>openCDlg(c));el.append(b)})}
 function renderStock(){
  const G=stockByItem();const low=G.filter(x=>x.units.some(u=>u.stock<0)).length;
- $("sbal").textContent=G.length+" 种商品";
- $("sinfo").textContent=low?"库存为负："+low+" 种（出货多于进货）":"进货和出货自动计算";
+ $("sbal").textContent=t("{n} 种商品",{n:G.length});
+ $("sinfo").textContent=low?t("库存为负：{n} 种（出货多于进货）",{n:low}):t("进货和出货自动计算");
  const el=$("slist");el.textContent="";
- if(!G.length){el.innerHTML='<div class="empty">还没有库存<br>在「进货入库」里先记一笔进货</div>';return}
+ if(!G.length){el.innerHTML='<div class="empty">'+t("还没有库存<br>在「进货入库」里先记一笔进货")+'</div>';return}
  G.forEach(x=>{const b=mk("div","item");b.style.cursor="default";
   b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
   b.querySelector(".c div").textContent=x.item;
-  b.querySelector(".n").textContent="进货 "+x.units.map(u=>fq(u.in)+u.unit).join("、")+" · 出货 "+x.units.map(u=>fq(u.out)+u.unit).join("、");
+  b.querySelector(".n").textContent=t("进货 {a} · 出货 {b}",{a:x.units.map(u=>fq(u.in)+u.unit).join(", "),b:x.units.map(u=>fq(u.out)+u.unit).join(", ")});
   const a=b.querySelector(".amt");a.textContent=stockText(x);
   const neg=x.units.some(u=>u.stock<0),zero=x.units.every(u=>u.stock===0);
   a.className="amt "+(neg?"out":zero?"zero":"in");el.append(b)})}
@@ -275,8 +394,10 @@ function groups(L){const m=new Map();
  m.forEach(g=>g.recs.sort((a,b)=>a.id-b.id));
  return[...m.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.recs[0].id-a.recs[0].id)}
 const pageType=()=>cur&&cur.kind==="in"?"in":"out";
-const gstat=g=>g.recs.every(r=>r.status==="delivered")?"delivered":"";
-function setStatus(g,st){const now=Date.now();g.recs.forEach(r=>{r.status=st;r.updated_at=now});persist();renderPage();if(!$("home").hidden)render()}
+const gstat=g=>{const n=g.recs.filter(r=>r.status==="delivered").length;return n===g.recs.length?"all":n?"part":"none"};
+function setRecStatus(r,st){r.status=st;r.updated_at=Date.now();persist();afterStatus()}
+function setGroupStatus(g,st){const now=Date.now();g.recs.forEach(r=>{r.status=st;r.updated_at=now});persist();afterStatus()}
+function afterStatus(){renderPage()}
 function openPage(c){cur=c;ym=today().slice(0,7);history.pushState({p:1},"");showPage()}
 function showPage(){$("home").hidden=true;$("page").hidden=false;renderPage();window.scrollTo(0,0)}
 function showHome(){cur=null;$("page").hidden=true;$("home").hidden=false;render()}
@@ -284,62 +405,69 @@ window.addEventListener("popstate",()=>{if(cur)showHome()});
 $("back").onclick=()=>history.back();
 function renderPage(){
  const isIn=cur.kind==="in";
- $("pt").textContent=isIn?"进货入库":cur.name;
+ $("pt").textContent=isIn?t("进货入库"):cur.name;
  $("pinfo").style.visibility=isIn?"hidden":"visible";
  $("pexp").hidden=isIn;$("pst").hidden=isIn;
- const [y,m]=ym.split("-");$("pmt").textContent=y+" 年 "+Number(m)+" 月";
+ const cc=isIn?null:custs.find(x=>x.name===cur.name);$("paddr").hidden=!(cc&&cc.addr);if(cc&&cc.addr)$("paddr-t").textContent=cc.addr;
+ $("pmt").textContent=fmtMonth(ym,LANG);
  const all=data.filter(r=>isIn?(r.type==="in"&&!r.cust):r.cust===cur.name);
  const L=all.filter(r=>r.date.startsWith(ym)),G=groups(L);
- $("plab").textContent=isIn?"本月进货":"本月送货";
- $("pbal").textContent=G.length+" 次";
- if(!isIn){const dn=G.filter(g=>gstat(g)==="delivered").length;$("pst").textContent="已送达 "+dn+" 次 · 未送达 "+(G.length-dn)+" 次"}
+ $("plab").textContent=isIn?t("本月进货"):t("本月送货");
+ $("pbal").textContent=t("{n} 次",{n:G.length});
+ if(!isIn){const dn=L.filter(r=>r.status==="delivered").length;$("pst").textContent=t("{a} 项已送达 · {b} 项未送达",{a:dn,b:L.length-dn})}
  const tot=new Map();L.filter(r=>r.type===(isIn?"in":"out")).forEach(r=>{const k=r.item+"\u0001"+r.unit;tot.set(k,(tot.get(k)||0)+r.qty)});
- $("ptot").textContent=tot.size?[...tot.entries()].map(([k,v])=>{const [i,u]=k.split("\u0001");return i+" "+fq(v)+u}).join("　"):"这个月还没有记录";
- $("pexp").textContent="导出 "+Number(m)+" 月送货明细（PDF / CSV）";
+ $("ptot").textContent=tot.size?[...tot.entries()].map(([k,v])=>{const [i,u]=k.split("\u0001");return i+" "+fq(v)+u}).join("　"):t("这个月还没有记录");
+ $("pexp").textContent=t("导出 {m}送货明细（PDF / CSV）",{m:mName(Number(ym.slice(5)),LANG)});
  const el=$("plist");el.textContent="";
- if(!G.length){el.innerHTML='<div class="empty">这个月还没有记录<br>点右下角「记一笔」开始</div>';return}
+ if(!G.length){el.innerHTML='<div class="empty">'+t("这个月还没有记录<br>点右下角「记一笔」开始")+'</div>';return}
  let last="";
- G.forEach(g=>{if(g.date!==last){last=g.date;el.append(mk("div","day",g.date.slice(5).replace("-","月")+"日"))}
+ G.forEach(g=>{if(g.date!==last){last=g.date;el.append(mk("div","day",fmtDay(g.date,LANG)))}
   const b=mk("div","item grp");
-  if(!isIn){const gh=mk("div","gh"),done=gstat(g)==="delivered";
-   gh.append(mk("span","hint","共 "+g.recs.length+" 项"));
-   const pb=mk("button","pill"+(done?" ok":""),done?"已送达":"未送达");
-   pb.onclick=e=>{e.stopPropagation();setStatus(g,done?"":"delivered")};
+  if(!isIn){const gh=mk("div","gh"),gs=gstat(g);
+   gh.append(mk("span","hint",t("共 {n} 项",{n:g.recs.length})));
+   const pb=mk("button","pill"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
+   pb.onclick=e=>{e.stopPropagation();setGroupStatus(g,gs==="all"?"":"delivered")};
    gh.append(pb);b.append(gh)}
-  g.recs.forEach(r=>{const l=mk("div","ln");l.append(mk("span","",r.item),mk("span","amt "+r.type,(r.type==="in"?"+":"-")+fq(r.qty)+" "+r.unit));b.append(l)});
+  g.recs.forEach(r=>{const l=mk("div","ln");l.append(mk("span","",r.item));
+   const right=mk("span","lr2");right.append(mk("span","amt "+r.type,(r.type==="in"?"+":"-")+fq(r.qty)+" "+r.unit));
+   if(!isIn){const done=r.status==="delivered";
+    const pb=mk("button","pill sm"+(done?" ok":""),done?t("已送达"):t("未送达"));
+    pb.onclick=e=>{e.stopPropagation();setRecStatus(r,done?"":"delivered")};right.append(pb)}
+   l.append(right);b.append(l)});
   const note=g.recs.find(r=>r.note);if(note)b.append(mk("div","n",note.note));
   press(b,null,()=>openDlg(g));el.append(b)})}
-function shift(d){const [y,m]=ym.split("-").map(Number);const t=new Date(y,m-1+d,1);ym=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0");renderPage()}
+function shift(d){const [y,m]=ym.split("-").map(Number);const tt=new Date(y,m-1+d,1);ym=tt.getFullYear()+"-"+String(tt.getMonth()+1).padStart(2,"0");renderPage()}
 $("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
 $("pexp").onclick=()=>openExport(ym,cur.name);
+$("paddr").onclick=()=>{const c=custs.find(x=>x.name===cur.name);if(c&&c.addr)openNav(c.addr)};
 $("pinfo").onclick=()=>{const c=custs.find(x=>x.name===cur.name);if(c)openCDlg(c)};
 
 /* ---------- 顾客信息 ---------- */
-function cw(t){$("c-warn").textContent=t;$("c-warn").hidden=false}
-function openCDlg(c){editCust=c||null;$("cdt").textContent=c?"顾客信息":"新增顾客";
+function cw(x){$("c-warn").textContent=x;$("c-warn").hidden=false}
+function openCDlg(c){editCust=c||null;$("cdt").textContent=c?t("顾客信息"):t("新增顾客");
  $("c-name").value=c?c.name:"";$("c-phone").value=c?c.phone:"";$("c-addr").value=c?c.addr:"";$("c-note").value=c?c.note:"";
  $("c-warn").hidden=true;$("cdel").hidden=!c;$("cdlg").showModal();if(!c)$("c-name").focus()}
 $("addc").onclick=()=>openCDlg();$("c-cancel").onclick=()=>$("cdlg").close();
 $("c-save").onclick=()=>{const name=$("c-name").value.trim().slice(0,40);
- if(!name){cw("请填写顾客名字");return}
- if(custs.some(x=>x.name===name&&x!==editCust)){cw("已经有同名顾客");return}
+ if(!name){cw(t("请填写顾客名字"));return}
+ if(custs.some(x=>x.name===name&&x!==editCust)){cw(t("已经有同名顾客"));return}
  const v={name,phone:$("c-phone").value.trim().slice(0,40),addr:$("c-addr").value.trim().slice(0,200),note:$("c-note").value.trim().slice(0,200)};
  if(editCust){const old=editCust.name;custs[custs.indexOf(editCust)]=v;
   if(old!==name){const now=Date.now();data.forEach(r=>{if(r.cust===old){r.cust=name;r.updated_at=now}});persistRaw();if(cur&&cur.kind==="c"&&cur.name===old)cur.name=name}}
  else custs.push(v);
  saveLists();$("cdlg").close();render()};
 $("cdel").onclick=()=>{const n=editCust.name,mine=data.filter(r=>r.cust===n);
- if(!confirm(mine.length?"删除顾客「"+n+"」？\n他的 "+mine.length+" 条记录也会一起删除，库存会相应变化，无法恢复。":"删除顾客「"+n+"」？"))return;
- const now=Date.now();mine.forEach(r=>{tomb=tomb.filter(t=>t.id!==r.id);tomb.push({id:r.id,updated_at:now})});saveT();
+ if(!confirm(mine.length?t("删除顾客「{n}」？\n他的 {c} 条记录也会一起删除，库存会相应变化，无法恢复。",{n,c:mine.length}):t("删除顾客「{n}」？",{n})))return;
+ const now=Date.now();mine.forEach(r=>{tomb=tomb.filter(z=>z.id!==r.id);tomb.push({id:r.id,updated_at:now})});saveT();
  data=data.filter(r=>r.cust!==n);custs=custs.filter(x=>x!==editCust);persistRaw();saveLists();$("cdlg").close();
  if(cur)history.back();else render()};
 
-/* ---------- 记一笔（可多选商品） ---------- */
+/* ---------- 记一笔（可多选商品，每个商品单独的送达状态） ---------- */
 function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter){
  const c=$(boxId);c.textContent="";
  const L=filter?list.filter(n=>n.toLowerCase().includes(filter)):list;
  L.forEach(n=>{const b=mk("button",isSel(n)?"on":"",n);b.onclick=()=>pick(n,false);
-  let tm;const del=()=>{if(confirm("从列表删除「"+n+"」？\n已有记录不受影响。"))remove(n)};
+  let tm;const del=()=>{if(confirm(t("从列表删除「{n}」？\n已有记录不受影响。",{n})))remove(n)};
   b.addEventListener("touchstart",()=>{tm=setTimeout(del,700)},{passive:true});
   ["touchend","touchmove","touchcancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm),{passive:true}));
   b.oncontextmenu=e=>{e.preventDefault();del()};c.append(b)});
@@ -347,99 +475,118 @@ function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter){
  a.onclick=()=>{const v=(prompt(askTxt)||"").trim().slice(0,max);if(v)pick(v,true)};c.append(a)}
 function lastUse(field){const m={};data.forEach(r=>{const k=r[field];if(k&&(!m[k]||r.date>m[k]))m[k]=r.date});return m}
 const lastRec=n=>data.filter(r=>r.item===n).sort(byNew)[0];
-function drawItems(){const lu=lastUse("item");const L=[...items].sort((a,b)=>(lu[b]||"").localeCompare(lu[a]||"")||a.localeCompare(b,"zh"));
+function drawItems(){const lu=lastUse("item");const L=[...items].sort((a,b)=>(lu[b]||"").localeCompare(lu[a]||"")||a.localeCompare(b));
  $("ifilter").hidden=items.length<=8;
  chips("items",L,n=>lines.some(l=>l.item===n),toggleItem,
-  n=>{items=items.filter(x=>x!==n);saveLists();drawItems()},"+ 新增商品","新商品名称",30,$("ifilter").value.trim().toLowerCase())}
+  n=>{items=items.filter(x=>x!==n);saveLists();drawItems()},t("+ 新增商品"),t("新商品名称"),30,$("ifilter").value.trim().toLowerCase())}
 function toggleItem(n,isNew){
  if(isNew&&!items.includes(n)){items.push(n);saveLists()}
  const i=lines.findIndex(l=>l.item===n);
  if(i>=0){if(isNew)return;const l=lines[i];if(l.id)removedIds.push(l.id);lines.splice(i,1)}
- else{const l=lastRec(n);lines.push({item:n,qty:"",unit:l?l.unit:(lastUnit||units[0]||"")})}
+ else{const l=lastRec(n);lines.push({item:n,qty:"",unit:l?l.unit:(lastUnit||units[0]||""),status:""})}
  $("warn").hidden=true;drawItems();drawLines();
  if(i<0){const qs=$("lines").querySelectorAll(".lq");if(qs.length)qs[qs.length-1].focus()}}
 function drawLines(){const box=$("lines");box.textContent="";
- if(!lines.length){box.append(mk("div","hint","在上面点选商品（可以选多个），再分别填写数量"));return}
+ if(!lines.length){box.append(mk("div","hint",t("在上面点选商品（可以选多个），再分别填写数量")));return}
+ const isOut=pageType()==="out";
  lines.forEach(l=>{
   const row=mk("div","ln2"),h=mk("div","lh");h.append(mk("b","",l.item));
-  const x=mk("button","x","✕");x.onclick=()=>toggleItem(l.item,false);h.append(x);
+  const hr=mk("span","lr2");
+  if(isOut){const done=l.status==="delivered";const pb=mk("button","pill sm"+(done?" ok":""),done?t("已送达"):t("未送达"));
+   pb.onclick=()=>{l.status=done?"":"delivered";drawLines()};hr.append(pb)}
+  const x=mk("button","x","✕");x.onclick=()=>toggleItem(l.item,false);hr.append(x);h.append(hr);
   const r=mk("div","lr");
-  const qi=document.createElement("input");qi.type="number";qi.className="lq";qi.inputMode="decimal";qi.step="any";qi.placeholder="数量";qi.value=l.qty;
+  const qi=document.createElement("input");qi.type="number";qi.className="lq";qi.inputMode="decimal";qi.step="any";qi.placeholder=t("数量");qi.value=l.qty;
   const us=document.createElement("select");us.className="lu";
-  const add=(v,t,sel)=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(sel)o.selected=true;us.append(o)};
-  if(!l.unit)add("","选择单位",true);
+  const add=(v,tx,sel)=>{const o=document.createElement("option");o.value=v;o.textContent=tx;if(sel)o.selected=true;us.append(o)};
+  if(!l.unit)add("",t("选择单位"),true);
   (l.unit&&!units.includes(l.unit)?[...units,l.unit]:units).forEach(u=>add(u,u,u===l.unit));
-  add("__new","＋ 新单位…",false);
+  add("__new",t("＋ 新单位…"),false);
   const st=mk("div","hint");
   const upd=()=>{const ex=editGroup?editGroup.recs.map(z=>z.id):[];
    if(!l.unit){st.textContent="";return}
-   const s=stockOf(l.item,l.unit,ex),q=parseFloat(l.qty)||0,isIn=pageType()==="in";
-   st.textContent="现有库存 "+fq(s)+" "+l.unit+(!isIn&&q>s?"（不够，出货后会变成 "+fq(s-q)+"）":"");
-   st.style.color=!isIn&&q>s?"var(--out)":""};
+   const s=stockOf(l.item,l.unit,ex),q=parseFloat(l.qty)||0,isIn=pageType()==="in",short=!isIn&&q>s;
+   st.textContent=short?t("现有库存 {s} {u}（不够，出货后会变成 {r}）",{s:fq(s),u:l.unit,r:fq(s-q)}):t("现有库存 {s} {u}",{s:fq(s),u:l.unit});
+   st.style.color=short?"var(--out)":""};
   qi.oninput=()=>{l.qty=qi.value;upd()};
-  us.onchange=()=>{if(us.value==="__new"){const v=(prompt("新单位名称（如 箱、包、个、kg）")||"").trim().slice(0,6);
+  us.onchange=()=>{if(us.value==="__new"){const v=(prompt(t("新单位名称（如 箱、包、个、kg）"))||"").trim().slice(0,6);
     if(v){if(!units.includes(v)){units.push(v);saveLists()}l.unit=v}drawLines();return}
    l.unit=us.value;upd()};
   r.append(qi,us);row.append(h,r,st);box.append(row);upd()})}
-function setDS(v){dstatus=v;document.querySelectorAll("#stseg button").forEach(b=>b.classList.toggle("on",b.dataset.s===v))}
-document.querySelectorAll("#stseg button").forEach(b=>b.onclick=()=>setDS(b.dataset.s));
 function openDlg(g){editGroup=g||null;removedIds=[];
- $("stbox").hidden=pageType()==="in";setDS(g?gstat(g):"");
- lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit})):[];
- $("dt").textContent=(cur.kind==="in"?"进货入库":cur.name+" · 出货")+(g?"（修改）":"");
+ lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,status:r.status==="delivered"?"delivered":""})):[];
+ const title=cur.kind==="in"?t("进货入库"):t("{c} · 出货",{c:cur.name});
+ $("dt").textContent=g?t("{t}（修改）",{t:title}):title;
  $("date").value=g?g.date:today();$("note").value=g?(g.recs.find(r=>r.note)||{note:""}).note:"";
  $("del").hidden=!g;$("ifilter").value="";$("warn").hidden=true;
  drawItems();drawLines();$("dlg").showModal()}
 $("add").onclick=()=>openDlg();$("cancel").onclick=()=>$("dlg").close();$("ifilter").oninput=drawItems;
-function warn(t){const w=$("warn");w.textContent=t;w.hidden=false;w.scrollIntoView({block:"center"})}
+function warn(x){const w=$("warn");w.textContent=x;w.hidden=false;w.scrollIntoView({block:"center"})}
 $("save").onclick=()=>{
- if(!lines.length){warn("请先点选商品");return}
- for(const l of lines){if(!(parseFloat(l.qty)>0)){warn("请填写「"+l.item+"」的数量");return}if(!l.unit){warn("请选择「"+l.item+"」的单位");return}}
+ if(!lines.length){warn(t("请先点选商品"));return}
+ for(const l of lines){if(!(parseFloat(l.qty)>0)){warn(t("请填写「{i}」的数量",{i:l.item}));return}if(!l.unit){warn(t("请选择「{i}」的单位",{i:l.item}));return}}
  const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=typ==="out"?cur.name:"";
  const prefix=editGroup?Math.floor(editGroup.recs[0].id/1000):now;
  const used=new Set(data.map(r=>r.id));let sfx=0;
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
- removedIds.forEach(id=>{tomb=tomb.filter(t=>t.id!==id);tomb.push({id,updated_at:now})});
+ removedIds.forEach(id=>{tomb=tomb.filter(z=>z.id!==id);tomb.push({id,updated_at:now})});
  data=data.filter(r=>!removedIds.includes(r.id));
- lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?dstatus:""};
+ lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"&&l.status==="delivered"?"delivered":""};
   if(l.id)data=data.map(r=>r.id===l.id?rec:r);else data.push(rec);lastUnit=l.unit});
  saveT();persist();ym=date.slice(0,7);$("dlg").close();render()};
-$("del").onclick=()=>{if(!confirm("删除这一整笔记录？"))return;const now=Date.now();
- editGroup.recs.forEach(r=>{tomb=tomb.filter(t=>t.id!==r.id);tomb.push({id:r.id,updated_at:now})});
+$("del").onclick=()=>{if(!confirm(t("删除这一整笔记录？")))return;const now=Date.now();
+ editGroup.recs.forEach(r=>{tomb=tomb.filter(z=>z.id!==r.id);tomb.push({id:r.id,updated_at:now})});
  saveT();const ids=editGroup.recs.map(r=>r.id);data=data.filter(r=>!ids.includes(r.id));persist();$("dlg").close();render()};
 
 /* ---------- 单位管理 ---------- */
 function drawUm(){const b=$("um-list");b.textContent="";
- units.forEach(u=>{const x=mk("button","",u+"  ✕");x.onclick=()=>{if(confirm("删除单位「"+u+"」？已有记录不受影响。")){units=units.filter(y=>y!==u);saveLists();drawUm()}};b.append(x)});
- if(!units.length)b.append(mk("div","hint","还没有单位"))}
+ units.forEach(u=>{const x=mk("button","",u+"  ✕");x.onclick=()=>{if(confirm(t("删除单位「{u}」？已有记录不受影响。",{u}))){units=units.filter(y=>y!==u);saveLists();drawUm()}};b.append(x)});
+ if(!units.length)b.append(mk("div","hint",t("还没有单位")))}
 $("um-btn").onclick=()=>{drawUm();$("umdlg").showModal()};$("um-close").onclick=()=>$("umdlg").close();
 $("um-add").onclick=()=>{const v=$("um-in").value.trim().slice(0,6);if(!v)return;if(!units.includes(v)){units.push(v);saveLists()}$("um-in").value="";drawUm()};
 
-/* ---------- 导出 ---------- */
-const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-const csvRow=a=>a.map(x=>typeof x==="number"?String(x):q(x)).join(",");
+/* ---------- 导航 ---------- */
+const isAndroid=/Android/i.test(navigator.userAgent),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+let navAddr="";
+function openNav(addr){navAddr=addr;$("n-addr").textContent=addr;$("n-geo").hidden=!isAndroid;$("n-apple").hidden=!isIOS;$("n-msg").textContent="";$("ndlg").showModal()}
+function openExt(url){if(url.startsWith("geo:"))window.location.href=url;else window.open(url,"_blank")}
+$("n-gmaps").onclick=()=>{$("ndlg").close();openExt("https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(navAddr)+"&travelmode=driving")};
+$("n-apple").onclick=()=>{$("ndlg").close();openExt("https://maps.apple.com/?dirflg=d&daddr="+encodeURIComponent(navAddr))};
+$("n-geo").onclick=()=>{$("ndlg").close();openExt("geo:0,0?q="+encodeURIComponent(navAddr))};
+$("n-copy").onclick=async()=>{try{await navigator.clipboard.writeText(navAddr)}catch(e){const ta=document.createElement("textarea");ta.value=navAddr;document.body.append(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove()}$("n-msg").textContent=t("地址已复制")};
+$("n-close").onclick=()=>$("ndlg").close();
+
+/* ---------- 语言 ---------- */
+$("lang-btn").onclick=()=>$("ldlg").showModal();
+$("l-close").onclick=()=>$("ldlg").close();
+document.querySelectorAll("#lseg button").forEach(b=>b.onclick=()=>{LANG=b.dataset.l;LS.set("stock_lang",LANG);applyStatic();updateSyncUI();setVer();render()});
+
+/* ---------- 导出（文件内容默认德语，可选中文） ---------- */
+const csvNum=(n,l)=>String(rnd(n)).replace(".",l==="de"?",":".");
+const csvRow=(a,l)=>a.map(x=>typeof x==="number"?csvNum(x,l):'"'+String(x).replace(/"/g,'""')+'"').join(l==="de"?";":",");
 function b64(u8){let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 async function shareFile(name,payload,mime){
  const P=window.Capacitor&&Capacitor.Plugins,bin=typeof payload!=="string";
  if(P&&P.Filesystem&&P.Share){
   try{const w=await P.Filesystem.writeFile(bin?{path:name,data:b64(payload),directory:"CACHE"}:{path:name,data:payload,directory:"CACHE",encoding:"utf8"});
-   await P.Share.share({title:name,url:w.uri,dialogTitle:"保存或发送"})}catch(e){if(!/cancel/i.test(String(e)))alert("导出失败："+e)}
+   await P.Share.share({title:name,url:w.uri,dialogTitle:name})}catch(e){if(!/cancel/i.test(String(e)))alert(t("导出失败：{e}",{e}))}
   return}
  const blob=new Blob([payload],{type:mime});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
 /* 用画布画出表格，再把每页图片装进 PDF：中文、德文都能正常显示，不需要额外字体 */
 const PFONT='"Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
-function drawPages(m){
+function drawPages(m,xl){
  const PW=595,PH=842,M=40,SC=2,RH=22,pages=[];let cv,cx,y;
+ const E=(k,v)=>tr(xl,k,v);
  const newPage=()=>{cv=document.createElement("canvas");cv.width=PW*SC;cv.height=PH*SC;cx=cv.getContext("2d");cx.scale(SC,SC);
   cx.fillStyle="#fff";cx.fillRect(0,0,PW,PH);cx.textBaseline="middle";pages.push(cv);y=M};
- const fit=(t,w)=>{t=String(t);if(cx.measureText(t).width<=w)return t;while(t.length>1&&cx.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"};
- const cell=(t,x,c,color,bold)=>{cx.font=(bold?"bold ":"")+"11px "+PFONT;cx.fillStyle=color||"#222";cx.textAlign=c.align==="r"?"right":"left";
-  cx.fillText(fit(t,c.w-12),c.align==="r"?x+c.w-6:x+6,y+RH/2)};
+ const fit=(s,w)=>{s=String(s);if(cx.measureText(s).width<=w)return s;while(s.length>1&&cx.measureText(s+"…").width>w)s=s.slice(0,-1);return s+"…"};
+ const cell=(s,x,c,color,bold)=>{cx.font=(bold?"bold ":"")+"11px "+PFONT;cx.fillStyle=color||"#222";cx.textAlign=c.align==="r"?"right":"left";
+  cx.fillText(fit(s,c.w-12),c.align==="r"?x+c.w-6:x+6,y+RH/2)};
  const header=()=>{cx.fillStyle="#efe6d8";cx.fillRect(M,y,PW-2*M,RH);let x=M;m.cols.forEach(c=>{cell(c.h,x,c,"#333",true);x+=c.w});y+=RH};
  newPage();
  cx.font="bold 20px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(m.title,M,y+12);y+=34;
- cx.font="12px "+PFONT;cx.fillStyle="#555";m.meta.forEach(t=>{cx.fillText(t,M,y+8);y+=18});y+=8;
+ cx.font="12px "+PFONT;cx.fillStyle="#555";m.meta.forEach(s=>{cx.fillText(s,M,y+8);y+=18});y+=8;
  header();
  m.rows.forEach((row,i)=>{
   if(y+RH>PH-M-10){newPage();header()}
@@ -448,13 +595,14 @@ function drawPages(m){
   cx.strokeStyle="#e6dfd5";cx.lineWidth=.5;cx.beginPath();cx.moveTo(M,y+RH);cx.lineTo(PW-M,y+RH);cx.stroke();y+=RH});
  y+=12;if(y+RH*3>PH-M-10)newPage();
  const room=()=>y+RH>PH-M-10;
- cx.font="bold 13px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText("合计",M,y+RH/2);y+=RH;
- m.totals.forEach(t=>{if(room()){newPage();cx.font="bold 13px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText("合计（续）",M,y+RH/2);y+=RH}
-  cx.font="12px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(fit(t[0],330),M+6,y+RH/2);
-  cx.textAlign="right";cx.fillText(t[1],M+420,y+RH/2);y+=RH});
+ const sumHead=s=>{cx.font="bold 13px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(s,M,y+RH/2);y+=RH};
+ sumHead(E("合计"));
+ m.totals.forEach(r=>{if(room()){newPage();sumHead(E("合计（续）"))}
+  cx.font="12px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(fit(r[0],330),M+6,y+RH/2);
+  cx.textAlign="right";cx.fillText(r[1],M+420,y+RH/2);y+=RH});
  y+=6;if(room())newPage();cx.font="12px "+PFONT;cx.fillStyle="#555";cx.textAlign="left";cx.fillText(m.summary,M+6,y+RH/2);
  pages.forEach((c,i)=>{const g=c.getContext("2d");g.font="10px "+PFONT;g.fillStyle="#999";g.textAlign="center";g.textBaseline="middle";
-  g.fillText("第 "+(i+1)+" / "+pages.length+" 页　·　生成于 "+today(),PW/2,PH-24)});
+  g.fillText(E("第 {i} / {n} 页　·　生成于 {d}",{i:i+1,n:pages.length,d:fmtDate(today(),xl)}),PW/2,PH-24)});
  return pages}
 function pdfFromJpegs(jpgs,pxW,pxH){
  const W=595,H=842,enc=new TextEncoder(),parts=[],offs=[];let len=0;
@@ -471,86 +619,96 @@ function pdfFromJpegs(jpgs,pxW,pxH){
  for(let k=1;k<total;k++)push(String(offs[k]).padStart(10,"0")+" 00000 n \n");
  push("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");
  const out=new Uint8Array(len);let o=0;parts.forEach(u=>{out.set(u,o);o+=u.length});return out}
-function makePDF(m){const pages=drawPages(m);
- const jpgs=pages.map(c=>{const t=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]);const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u});
+function makePDF(m,xl){const pages=drawPages(m,xl);
+ const jpgs=pages.map(c=>{const s=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u});
  return pdfFromJpegs(jpgs,pages[0].width,pages[0].height)}
-function exportDelivery(month,name,fmt){
+function exportDelivery(month,name,fmt,xl){
+ const E=(k,v)=>tr(xl,k,v),de=xl==="de";
  const L=data.filter(r=>r.type==="out"&&r.cust&&r.date.startsWith(month)&&(!name||r.cust===name))
-  .sort((a,b)=>a.date.localeCompare(b.date)||a.cust.localeCompare(b.cust,"zh")||a.id-b.id);
- if(!L.length){alert(month+" 没有送货记录");return}
- const st=r=>r.status==="delivered"?"已送达":"未送达";
- const t=new Map();L.forEach(r=>{const k=r.item+"\u0001"+r.unit;t.set(k,(t.get(k)||0)+r.qty)});
- const tot=[...t.entries()].sort((a,b)=>a[0].localeCompare(b[0],"zh")).map(([k,v])=>{const [i,u]=k.split("\u0001");return[i,rnd(v),u]});
- const gs=groups(L),done=gs.filter(g=>gstat(g)==="delivered").length,todo=gs.length-done;
- const base="送货明细-"+month+"-"+(name||"全部顾客");
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.cust.localeCompare(b.cust)||a.id-b.id);
+ if(!L.length){alert(t("{m} 没有送货记录",{m:fmtMonth(month,LANG)}));return}
+ const st=r=>r.status==="delivered"?E("已送达"):E("未送达");
+ const t2=new Map();L.forEach(r=>{const k=r.item+"\u0001"+r.unit;t2.set(k,(t2.get(k)||0)+r.qty)});
+ const tot=[...t2.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>{const [i,u]=k.split("\u0001");return[i,rnd(v),u]});
+ const done=L.filter(r=>r.status==="delivered").length,todo=L.length-done;
+ const base=(de?"Lieferuebersicht":"送货明细")+"-"+month+"-"+(name||(de?"AlleKunden":"全部顾客"));
  const c=name?(custs.find(x=>x.name===name)||{}):null;
+ const mLabel=fmtMonth(month,xl);
  if(fmt==="csv"){
   const rows=[];
-  if(name)rows.push(["顾客",name],["电话",c.phone||""],["地址",c.addr||""],["月份",month],[]);else rows.push(["月份",month],["顾客","全部顾客"],[]);
-  rows.push(["日期","顾客","商品名称","数量","单位","状态","备注"]);
-  L.forEach(r=>rows.push([r.date,r.cust,r.item,r.qty,r.unit,st(r),r.note||""]));
-  rows.push([],["合计"]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[2],"",""]));
-  rows.push([],["已送达",done+" 次"],["未送达",todo+" 次"]);
-  shareFile(base+".csv","\ufeff"+rows.map(csvRow).join("\n"),"text/csv;charset=utf-8");return}
+  if(name)rows.push([E("顾客"),name],[E("电话"),c.phone||""],[E("地址"),c.addr||""],[E("月份"),mLabel],[]);else rows.push([E("月份"),mLabel],[E("顾客"),E("全部顾客")],[]);
+  rows.push([E("日期"),E("顾客"),E("商品名称"),E("数量"),E("单位"),E("状态"),E("备注")]);
+  L.forEach(r=>rows.push([fmtDate(r.date,xl),r.cust,r.item,r.qty,r.unit,st(r),r.note||""]));
+  rows.push([],[E("合计")]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[2],"",""]));
+  rows.push([],[E("已送达"),done],[E("未送达"),todo]);
+  shareFile(base+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8");return}
  const colr=r=>r.status==="delivered"?"#1f7a4d":"#c0452f";
- const m={title:"Lofla 送货明细",
-  meta:(name?["顾客："+name+(c.phone?"　　电话："+c.phone:""),c.addr?"地址："+c.addr:null,"月份："+month]:["月份："+month,"顾客：全部顾客"]).filter(Boolean),
-  cols:name?[{h:"日期",w:70},{h:"商品名称",w:190},{h:"数量",w:60,align:"r"},{h:"单位",w:45},{h:"状态",w:55},{h:"备注",w:95}]
-   :[{h:"日期",w:62},{h:"顾客",w:85},{h:"商品名称",w:140},{h:"数量",w:55,align:"r"},{h:"单位",w:38},{h:"状态",w:50},{h:"备注",w:85}],
-  rows:L.map(r=>name?[r.date,r.item,fq(r.qty),r.unit,{t:st(r),c:colr(r)},r.note||""]:[r.date,r.cust,r.item,fq(r.qty),r.unit,{t:st(r),c:colr(r)},r.note||""]),
-  totals:tot.map(x=>[x[0],fq(x[1])+" "+x[2]]),
-  summary:"共 "+gs.length+" 次送货：已送达 "+done+" 次，未送达 "+todo+" 次"};
- try{shareFile(base+".pdf",makePDF(m),"application/pdf")}catch(e){alert("生成 PDF 失败："+e)}}
+ const m={title:E("Lofla 送货明细"),
+  meta:(name?[E("顾客：")+name+(c.phone?"　　"+E("电话：")+c.phone:""),c.addr?E("地址：")+c.addr:null,E("月份：")+mLabel]:[E("月份：")+mLabel,E("顾客：")+E("全部顾客")]).filter(Boolean),
+  cols:name?[{h:E("日期"),w:70},{h:E("商品名称"),w:161},{h:E("数量"),w:55,align:"r"},{h:E("单位"),w:55},{h:E("状态"),w:62},{h:E("备注"),w:112}]
+   :[{h:E("日期"),w:66},{h:E("顾客"),w:80},{h:E("商品名称"),w:122},{h:E("数量"),w:50,align:"r"},{h:E("单位"),w:54},{h:E("状态"),w:58},{h:E("备注"),w:85}],
+  rows:L.map(r=>name?[fmtDate(r.date,xl),r.item,fnum(r.qty,xl),r.unit,{t:st(r),c:colr(r)},r.note||""]:[fmtDate(r.date,xl),r.cust,r.item,fnum(r.qty,xl),r.unit,{t:st(r),c:colr(r)},r.note||""]),
+  totals:tot.map(x=>[x[0],fnum(x[1],xl)+" "+x[2]]),
+  summary:E("共 {n} 项：已送达 {a} 项，未送达 {b} 项",{n:L.length,a:done,b:todo})};
+ try{shareFile(base+".pdf",makePDF(m,xl),"application/pdf")}catch(e){alert(t("生成 PDF 失败：{e}",{e}))}}
 function openExport(month,cust){
  const ms=[...new Set(data.filter(r=>r.type==="out").map(r=>r.date.slice(0,7)).concat([today().slice(0,7)]))];
  if(month&&!ms.includes(month))ms.push(month);ms.sort().reverse();
- const fill=(sel,opts)=>{sel.textContent="";opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.append(o)})};
- fill($("x-month"),ms.map(m=>[m,m.slice(0,4)+" 年 "+Number(m.slice(5))+" 月"]));
- fill($("x-cust"),[["","全部顾客"]].concat([...custs].sort((a,b)=>a.name.localeCompare(b.name,"zh")).map(c=>[c.name,c.name])));
- $("x-month").value=month||ms[0];$("x-cust").value=cust||"";$("x-fmt").value=LS.get("stock_fmt","pdf")==="csv"?"csv":"pdf";
+ const fill=(sel,opts)=>{sel.textContent="";opts.forEach(([v,x])=>{const o=document.createElement("option");o.value=v;o.textContent=x;sel.append(o)})};
+ fill($("x-month"),ms.map(m=>[m,fmtMonth(m,LANG)]));
+ fill($("x-cust"),[["",t("全部顾客")]].concat([...custs].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.name,c.name])));
+ $("x-month").value=month||ms[0];$("x-cust").value=cust||"";
+ $("x-fmt").value=LS.get("stock_fmt","pdf")==="csv"?"csv":"pdf";$("x-lang").value=LS.get("stock_xlang","de")==="zh"?"zh":"de";
  $("xdlg").showModal()}
 $("xd-btn").onclick=()=>openExport(cur?ym:null,cur&&cur.kind==="c"?cur.name:null);
 $("x-cancel").onclick=()=>$("xdlg").close();
-$("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$("x-fmt").value;LS.set("stock_fmt",f);$("xdlg").close();exportDelivery(m,c,f)};
-$("exp-csv").onclick=()=>{if(!data.length){alert("还没有数据可导出");return}
- const rows=["日期,类型,商品名称,顾客名字,数量,单位,备注,状态"].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(r=>csvRow([r.date,TL[r.type],r.item,r.cust||"",r.qty,r.unit,r.note||"",r.status==="delivered"?"已送达":""])));
- shareFile("lofla库存本-"+today()+".csv","\ufeff"+rows.join("\n"),"text/csv;charset=utf-8")};
-function parseCSV(t){const out=[];let row=[],f="",inq=false;for(let i=0;i<t.length;i++){const c=t[i];
- if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
- else if(c==='"')inq=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);out.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+$("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$("x-fmt").value,l=$("x-lang").value;
+ LS.set("stock_fmt",f);LS.set("stock_xlang",l);$("xdlg").close();exportDelivery(m,c,f,l)};
+$("exp-csv").onclick=()=>{if(!data.length){alert(t("还没有数据可导出"));return}
+ const xl=LS.get("stock_xlang","de")==="zh"?"zh":"de",de=xl==="de",E=(k,v)=>tr(xl,k,v);
+ const ty=r=>r.type==="in"?(de?"Wareneingang":"进货"):(de?"Warenausgang":"出货");
+ const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客"),E("数量"),E("单位"),E("备注"),E("状态")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(r.status==="delivered"?E("已送达"):E("未送达")):""]));
+ shareFile((de?"lofla-Lagerbuch-":"lofla库存本-")+today()+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8")};
+function parseCSV(text,sep){const out=[];let row=[],f="",inq=false;for(let i=0;i<text.length;i++){const c=text[i];
+ if(inq){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
+ else if(c==='"')inq=true;else if(c===sep){row.push(f);f=""}else if(c==="\n"){row.push(f);out.push(row);row=[];f=""}else if(c!=="\r")f+=c}
  if(f||row.length){row.push(f);out.push(row)}return out}
+const normDate=s=>{s=String(s||"").trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):""};
 $("imp-btn").onclick=()=>$("imp").click();
 $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
- const rows=parseCSV(String(r.result).replace(/^\ufeff/,"")).slice(1).filter(x=>x.length>=6&&/^\d{4}-\d{2}-\d{2}$/.test(x[0])&&parseFloat(x[4])>0&&(x[2]||"").trim()&&(x[5]||"").trim());
- if(!rows.length){alert("没有识别到有效记录，请使用本软件导出的备份 CSV");return}
- if(!confirm("导入 "+rows.length+" 条记录并与现有数据合并？"))return;
- rows.forEach(x=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=x[1]==="进货"?"in":"out";
+ const text=String(r.result).replace(/^\ufeff/,"");const first=text.split("\n")[0]||"";const sep=(first.split(";").length>first.split(",").length)?";":",";
+ const rows=parseCSV(text,sep).slice(1).map(x=>{const d=normDate(x[0]),n=parseFloat(String(x[4]||"").replace(",","."));return{x,d,n}})
+  .filter(o=>o.x.length>=6&&o.d&&o.n>0&&(o.x[2]||"").trim()&&(o.x[5]||"").trim());
+ if(!rows.length){alert(t("没有识别到有效记录，请使用本软件导出的备份 CSV"));return}
+ if(!confirm(t("导入 {n} 条记录并与现有数据合并？",{n:rows.length})))return;
+ rows.forEach(({x,d,n})=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=(x[1]==="进货"||x[1]==="Wareneingang")?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
-  data.push({id:newId(),updated_at:Date.now(),date:x[0],type:ty,item:it,cust:ty==="out"?cu:"",qty:rnd(parseFloat(x[4])),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"&&(x[7]||"").trim()==="已送达"?"delivered":""})});
+  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:ty==="out"?cu:"",qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"&&["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":""})});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
 let sumMode="m";
 function prodTable(box,L){
  const m=new Map();L.forEach(r=>{const k=r.item+"\u0001"+r.unit;let o=m.get(k);if(!o){o={item:r.item,unit:r.unit,in:0,out:0};m.set(k,o)}o[r.type]+=r.qty});
- const P=[...m.values()].sort((a,b)=>a.item.localeCompare(b.item,"zh")||a.unit.localeCompare(b.unit,"zh"));
- box.append(mk("div","sh","按商品"));
- const tb=document.createElement("table");tb.className="yt";tb.innerHTML="<tr><th>商品</th><th>进货</th><th>出货</th><th>净增减</th></tr>";
- P.forEach(o=>{const tr=document.createElement("tr");const net=rnd(o.in-o.out);
-  [o.item+"（"+o.unit+"）",o.in?fq(o.in):"-",o.out?fq(o.out):"-",(net>0?"+":"")+fq(net)].forEach(x=>tr.append(mk("td","",x)));tb.append(tr)});
+ const P=[...m.values()].sort((a,b)=>a.item.localeCompare(b.item)||a.unit.localeCompare(b.unit));
+ box.append(mk("div","sh",t("按商品")));
+ const tb=document.createElement("table");tb.className="yt";tb.innerHTML="<tr><th>"+t("商品")+"</th><th>"+t("进货")+"</th><th>"+t("出货")+"</th><th>"+t("净增减")+"</th></tr>";
+ P.forEach(o=>{const tr2=document.createElement("tr");const net=rnd(o.in-o.out);
+  [o.item+" ("+o.unit+")",o.in?fq(o.in):"-",o.out?fq(o.out):"-",(net>0?"+":"")+fq(net)].forEach(x=>tr2.append(mk("td","",x)));tb.append(tr2)});
  box.append(tb)}
 function drawSum(){
- const box=$("sbody");box.textContent="";const [y,m]=ym.split("-");
+ const box=$("sbody");box.textContent="";const y=ym.slice(0,4);
  document.querySelectorAll("#sdlg .sg button").forEach(b=>b.classList.toggle("on",b.dataset.m===sumMode));
- $("stitle").textContent=sumMode==="m"?y+" 年 "+Number(m)+" 月":y+" 年";
+ $("stitle").textContent=sumMode==="m"?fmtMonth(ym,LANG):(LANG==="de"?y:y+" 年");
  const L=data.filter(r=>r.date.startsWith(sumMode==="m"?ym:y));
- if(!L.length){box.append(mk("div","empty",sumMode==="m"?"这个月还没有记录":"这一年还没有记录"));return}
- if(sumMode==="y"){const tb=document.createElement("table");tb.className="yt";tb.innerHTML="<tr><th>月份</th><th>进货次数</th><th>送货次数</th></tr>";
+ if(!L.length){box.append(mk("div","empty",sumMode==="m"?t("这个月还没有记录"):t("这一年还没有记录")));return}
+ if(sumMode==="y"){const tb=document.createElement("table");tb.className="yt";tb.innerHTML="<tr><th>"+t("月份")+"</th><th>"+t("进货次数")+"</th><th>"+t("送货次数")+"</th></tr>";
   for(let i=1;i<=12;i++){const k=y+"-"+String(i).padStart(2,"0");const Lm=data.filter(r=>r.date.startsWith(k));
    const a=groups(Lm.filter(r=>r.type==="in")).length,b=groups(Lm.filter(r=>r.type==="out")).length;
-   const tr=document.createElement("tr");tr.className="cl";if(!Lm.length)tr.style.opacity=".45";
-   [i+" 月",Lm.length?a:"-",Lm.length?b:"-"].forEach(x=>tr.append(mk("td","",String(x))));
-   tr.onclick=()=>{ym=k;sumMode="m";drawSum()};tb.append(tr)}
+   const tr2=document.createElement("tr");tr2.className="cl";if(!Lm.length)tr2.style.opacity=".45";
+   [mName(i,LANG),Lm.length?a:"-",Lm.length?b:"-"].forEach(x=>tr2.append(mk("td","",String(x))));
+   tr2.onclick=()=>{ym=k;sumMode="m";drawSum()};tb.append(tr2)}
   box.append(tb)}
  prodTable(box,L)}
 document.querySelectorAll("#sdlg .sg button").forEach(b=>b.onclick=()=>{sumMode=b.dataset.m;drawSum()});
@@ -560,7 +718,7 @@ $("sum-btn").onclick=()=>{ym=cur?ym:today().slice(0,7);drawSum();$("sdlg").showM
 const REPO="lotusVienna/lofla-inventory";
 let updCancelled=false,updUri="";
 const APKT="application/vnd.android.package-archive";
-function uMsg(t,pct,showBtns){$("u-msg").textContent=t;$("u-bar").style.width=(pct==null?0:Math.round(pct*100))+"%";
+function uMsg(x,pct,showBtns){$("u-msg").textContent=x;$("u-bar").style.width=(pct==null?0:Math.round(pct*100))+"%";
  $("u-open").hidden=!(showBtns&&updUri);$("u-web").hidden=!showBtns}
 async function openInstaller(){const P=Capacitor.Plugins;
  await P.FileOpener.open({filePath:updUri,contentType:APKT})}
@@ -568,33 +726,35 @@ async function installUpdate(url,ver){
  const P=window.Capacitor&&Capacitor.Plugins;
  if(!P||!P.Filesystem||!P.FileOpener){window.location.href=url;return}
  updCancelled=false;updUri="";$("u-web").onclick=()=>{window.location.href=url};
- $("u-open").onclick=()=>openInstaller().catch(e=>uMsg("无法打开安装界面："+(e.message||e),1,true));
+ $("u-open").onclick=()=>openInstaller().catch(e=>uMsg(t("无法打开安装界面：{e}",{e:e.message||e}),1,true));
  $("u-close").onclick=()=>{updCancelled=true;$("udlg").close()};
- uMsg("正在下载 v"+ver+" …",0,false);$("udlg").showModal();
+ uMsg(t("正在下载 v{v} …",{v:ver}),0,false);$("udlg").showModal();
  let h=null;
  try{
   h=await P.Filesystem.addListener("progress",e=>{if(e.contentLength>0)$("u-bar").style.width=Math.min(100,Math.round(e.bytes/e.contentLength*100))+"%"});
   await P.Filesystem.downloadFile({url,path:"update.apk",directory:"CACHE",progress:true});
   updUri=(await P.Filesystem.getUri({path:"update.apk",directory:"CACHE"})).uri;
   if(updCancelled)return;
-  uMsg("下载完成，请在弹出的界面点「安装」。如果提示不允许安装，请按提示开启「允许安装应用」，再回来点下面的「打开安装界面」。",1,true);
+  uMsg(t("下载完成，请在弹出的界面点「安装」。如果提示不允许安装，请按提示开启「允许安装应用」，再回来点下面的「打开安装界面」。"),1,true);
   await openInstaller()
- }catch(e){uMsg("下载或安装失败："+(e.message||e)+"\n可以点「用浏览器下载」改用浏览器。",0,true)}
+ }catch(e){uMsg(t("下载或安装失败：{e}\n可以点「用浏览器下载」改用浏览器。",{e:e.message||e}),0,true)}
  finally{if(h)h.remove()}}
+let appBuild=0;
+function setVer(){$("ver").textContent=appBuild?t("当前版本 v{v}",{v:appBuild}):""}
 async function checkUpdate(manual){
  const P=window.Capacitor&&Capacitor.Plugins;
- if(!P||!P.App){if(manual)alert("检查更新仅在 App 内可用");return}
+ if(!P||!P.App){if(manual)alert(t("检查更新仅在 App 内可用"));return}
  try{
-  const info=await P.App.getInfo();const cur=parseInt(info.build)||0;$("ver").textContent="当前版本 v"+cur;
+  const info=await P.App.getInfo();const cb=parseInt(info.build)||0;appBuild=cb;setVer();
   try{localStorage.setItem("stock_upd",String(Date.now()))}catch(e){}
   const j=await(await fetch("https://api.github.com/repos/"+REPO+"/releases/latest")).json();
   const latest=parseInt(String(j.tag_name||"").replace(/\D/g,""))||0;
   const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
-  if(latest>cur&&a){
-   if(confirm("发现新版本 v"+latest+"（当前 v"+cur+"）\n\n"+(j.body||"").slice(0,200)+"\n\n现在下载并安装吗？")){
+  if(latest>cb&&a){
+   if(confirm(t("发现新版本 v{l}（当前 v{c}）\n\n{b}\n\n现在下载并安装吗？",{l:latest,c:cb,b:(j.body||"").slice(0,200)}))){
     installUpdate(a.browser_download_url,latest)}
-  }else if(manual)alert("已是最新版本（v"+cur+"）")
- }catch(e){if(manual)alert("检查更新失败，请检查网络")}
+  }else if(manual)alert(t("已是最新版本（v{c}）",{c:cb}))
+ }catch(e){if(manual)alert(t("检查更新失败，请检查网络"))}
 }
 $("upd-btn").onclick=()=>checkUpdate(true);
 
@@ -608,19 +768,19 @@ async function api(path,body,auth){
  const r=await fetch(API+path,{method:"POST",headers:h,body:JSON.stringify(body||{})});
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401&&auth!==false){S.token="";saveS();syncMsg="登录已过期，请重新登录";updateSyncUI()}
- if(!r.ok)throw Object.assign(new Error(j.error||"请求失败"),{status:r.status});
+ if(!r.ok)throw Object.assign(new Error(t(j.error||"请求失败")),{status:r.status});
  return j}
 let syncing=false,syncTimer=null,syncMsg="";
-const hhmm=t=>new Date(t).toTimeString().slice(0,5);
+const hhmm=x=>new Date(x).toTimeString().slice(0,5);
 function updateSyncUI(){
- const t=!S.token?"未登录，记录仅保存在本机":S.email+" · "+(syncMsg||(S.lastSync?"已同步 "+hhmm(S.lastSync):"尚未同步"));
- $("syncst").textContent=t;
+ const tx=!S.token?t("未登录，记录仅保存在本机"):S.email+" · "+(syncMsg?t(syncMsg):(S.lastSync?t("已同步 {t}",{t:hhmm(S.lastSync)}):t("尚未同步")));
+ $("syncst").textContent=tx;
  $("menu-dot").style.display=(S.token&&syncMsg&&syncMsg!=="同步中…")||(!S.token&&S.email)?"block":"none";
  $("a-out").hidden=!!S.token;$("a-in").hidden=!S.token;
- $("a-who").textContent=S.email||"";$("a-state").textContent=syncMsg||(S.lastSync?"上次同步 "+new Date(S.lastSync).toLocaleString("zh-CN"):"尚未同步")}
+ $("a-who").textContent=S.email||"";$("a-state").textContent=syncMsg?t(syncMsg):(S.lastSync?t("上次同步 {t}",{t:new Date(S.lastSync).toLocaleString(LANG==="de"?"de-DE":"zh-CN")}):t("尚未同步"))}
 function scheduleSync(){if(!S.token)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(),1500)}
 const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",status:r.status==="delivered"?"delivered":"",updated_at:r.updated_at});
-function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r.id),r]));const tm=new Map(tomb.map(t=>[String(t.id),t.updated_at]));
+function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r.id),r]));const tm=new Map(tomb.map(z=>[String(z.id),z.updated_at]));
  list.forEach(w=>{const k=String(w.id),l=m.get(k);
   if(w.deleted){if(l&&(l.updated_at||0)<=w.updated_at){m.delete(k);pulled.add(k);ch=true}return}
   if(tm.has(k)&&tm.get(k)>=w.updated_at)return;
@@ -648,7 +808,7 @@ async function doSync(manual){
   const lp=S.lastPush||0;
   const dirty=data.filter(r=>!pulled.has(String(r.id))&&(r.updated_at||0)>=lp).map(toWire);
   const tsent=tomb.slice();
-  const out=dirty.concat(tsent.map(t=>({id:String(t.id),deleted:true,updated_at:t.updated_at})));
+  const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
   const setObj=setDirty?{data:{units,items,custs},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
@@ -656,45 +816,53 @@ async function doSync(manual){
    if(!chunk.length&&!(i===0&&setObj))break;
    await api("/sync",{records:chunk,settings:i===0?setObj:undefined})}
   if(setObj)S.setPushed=S.setAt;
-  const ids=new Set(tsent.map(t=>t.id));tomb=tomb.filter(t=>!ids.has(t.id));saveT();
+  const ids=new Set(tsent.map(z=>z.id));tomb=tomb.filter(z=>!ids.has(z.id));saveT();
   S.init=true;S.cursor=cursor;S.lastPush=t0;S.lastSync=Date.now();saveS();
   syncMsg="";if(changed||first)render();
  }catch(e){syncMsg=S.token?(e.status?e.message:"离线，稍后自动重试"):"登录已过期，请重新登录"}
  syncing=false;updateSyncUI()}
-function amsg(t){$("a-msg").textContent=t||""}
+function amsg(x){$("a-msg").textContent=x||""}
 let pendingEmail="";
 $("acct-btn").onclick=()=>{amsg("");updateSyncUI();$("adlg").showModal();if(S.token)doSync()};
 $("a-close").onclick=()=>$("adlg").close();
 $("a-send").onclick=async()=>{const email=$("a-email").value.trim().toLowerCase();if(!email){$("a-email").focus();return}
- amsg("发送中…");try{await api("/auth/request",{email},false);pendingEmail=email;
-  $("a-codebox").hidden=false;$("a-login").hidden=false;$("a-send").textContent="重新获取";$("a-code").focus();
-  amsg("验证码已发送到 "+email+"，10 分钟内有效，没收到请看垃圾邮件")}catch(e){amsg(e.message||"发送失败，请检查网络")}};
-$("a-login").onclick=async()=>{const code=$("a-code").value.trim();if(!/^\d{6}$/.test(code)){amsg("请输入 6 位验证码");return}
- amsg("登录中…");try{const r=await api("/auth/verify",{email:pendingEmail||$("a-email").value.trim().toLowerCase(),code},false);
-  if(S.email&&S.email!==r.email&&data.length&&!confirm("本机的 "+data.length+" 条记录来自另一个账号（"+S.email+"）。登录 "+r.email+" 后会合并上传到这个账号，继续吗？")){amsg("");return}
+ amsg(t("发送中…"));try{await api("/auth/request",{email},false);pendingEmail=email;
+  $("a-codebox").hidden=false;$("a-login").hidden=false;$("a-send").textContent=t("重新获取");$("a-code").focus();
+  amsg(t("验证码已发送到 {e}，10 分钟内有效，没收到请看垃圾邮件",{e:email}))}catch(e){amsg(e.message||t("发送失败，请检查网络"))}};
+$("a-login").onclick=async()=>{const code=$("a-code").value.trim();if(!/^\d{6}$/.test(code)){amsg(t("请输入 6 位验证码"));return}
+ amsg(t("登录中…"));try{const r=await api("/auth/verify",{email:pendingEmail||$("a-email").value.trim().toLowerCase(),code},false);
+  if(S.email&&S.email!==r.email&&data.length&&!confirm(t("本机的 {n} 条记录来自另一个账号（{a}）。登录 {b} 后会合并上传到这个账号，继续吗？",{n:data.length,a:S.email,b:r.email}))){amsg("");return}
   if(S.email!==r.email){S={token:r.token,email:r.email};tomb=[];saveT()}else S.token=r.token;
-  saveS();$("a-code").value="";$("a-codebox").hidden=true;$("a-login").hidden=true;$("a-send").textContent="获取验证码";
-  amsg("登录成功");syncMsg="";updateSyncUI();doSync(true)}catch(e){amsg(e.message||"登录失败，请检查网络")}};
+  saveS();$("a-code").value="";$("a-codebox").hidden=true;$("a-login").hidden=true;$("a-send").textContent=t("获取验证码");
+  amsg(t("登录成功"));syncMsg="";updateSyncUI();doSync(true)}catch(e){amsg(e.message||t("登录失败，请检查网络"))}};
 $("a-now").onclick=()=>{amsg("");doSync(true)};
-$("a-logout").onclick=async()=>{if(!confirm("退出登录？"))return;
- const wipe=confirm("是否同时清除本机的记录？\n云端数据会保留，再次登录即可恢复。\n\n确定：清除本机　取消：保留本机");
+$("a-logout").onclick=async()=>{if(!confirm(t("退出登录？")))return;
+ const wipe=confirm(t("是否同时清除本机的记录？\n云端数据会保留，再次登录即可恢复。\n\n确定：清除本机　取消：保留本机"));
  try{await api("/auth/logout",{})}catch(e){}
  if(wipe){data=[];persistRaw();tomb=[];saveT();S={}}else S={email:S.email};
  saveS();syncMsg="";amsg("");updateSyncUI();render()};
-$("a-del").onclick=async()=>{if(!confirm("将永久删除云端账号和云端的全部记录，无法恢复。本机数据不会被删除。继续吗？"))return;
- if(!confirm("再确认一次：删除云端账号和数据？"))return;
- try{await api("/account/delete",{});S={};saveS();tomb=[];saveT();syncMsg="";amsg("云端账号和数据已删除");updateSyncUI()}catch(e){amsg(e.message||"删除失败，请检查网络")}};
+$("a-del").onclick=async()=>{if(!confirm(t("将永久删除云端账号和云端的全部记录，无法恢复。本机数据不会被删除。继续吗？")))return;
+ if(!confirm(t("再确认一次：删除云端账号和数据？")))return;
+ try{await api("/account/delete",{});S={};saveS();tomb=[];saveT();syncMsg="";amsg(t("云端账号和数据已删除"));updateSyncUI()}catch(e){amsg(e.message||t("删除失败，请检查网络"))}};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.token&&Date.now()-(S.lastSync||0)>6e4)doSync()});
 if(!(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App))$("upd-btn").hidden=true;
-(function(){const o=HTMLDialogElement.prototype.showModal;
- HTMLDialogElement.prototype.showModal=function(){if(o)o.call(this);document.documentElement.classList.add("lock")};
- document.addEventListener("close",()=>{if(!document.querySelector("dialog[open]"))document.documentElement.classList.remove("lock")},true);
- document.addEventListener("cancel",()=>setTimeout(()=>{if(!document.querySelector("dialog[open]"))document.documentElement.classList.remove("lock")},0),true)})();
+(function(){const o=HTMLDialogElement.prototype.showModal;let y=0,locked=false;
+ const lock=()=>{if(locked)return;locked=true;y=window.scrollY||document.documentElement.scrollTop||0;
+  document.body.style.top=-y+"px";document.body.classList.add("locked");document.documentElement.classList.add("lock")};
+ const unlock=()=>{if(!locked)return;locked=false;document.body.classList.remove("locked");document.body.style.top="";
+  document.documentElement.classList.remove("lock");window.scrollTo(0,y)};
+ const check=()=>{if(!document.querySelector("dialog[open]"))unlock()};
+ HTMLDialogElement.prototype.showModal=function(){lock();if(o)o.call(this)};
+ document.addEventListener("close",check,true);
+ document.addEventListener("cancel",()=>setTimeout(check,0),true);
+ document.addEventListener("touchmove",e=>{const dlg=document.querySelector("dialog[open]");if(!dlg)return;
+  const inside=e.target&&e.target.closest&&e.target.closest("dialog");
+  if(!inside||dlg.scrollHeight<=dlg.clientHeight+1)e.preventDefault()},{passive:false})})();
 $("menu-btn").onclick=()=>$("mdlg").showModal();
 $("m-close").onclick=()=>$("mdlg").close();
 document.querySelectorAll("#mdlg .mi").forEach(b=>b.addEventListener("click",()=>$("mdlg").close()));
-load();ensureCusts();render();updateSyncUI();if(S.token)doSync();
-try{if(Date.now()-Number(localStorage.getItem("stock_upd")||0)>864e5)checkUpdate(false);else if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App)Capacitor.Plugins.App.getInfo().then(i=>{$("ver").textContent="当前版本 v"+(parseInt(i.build)||0)}).catch(()=>{})}catch(e){}
+applyStatic();load();ensureCusts();render();updateSyncUI();if(S.token)doSync();
+try{if(Date.now()-Number(localStorage.getItem("stock_upd")||0)>864e5)checkUpdate(false);else if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App)Capacitor.Plugins.App.getInfo().then(i=>{appBuild=parseInt(i.build)||0;setVer()}).catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>

@@ -32,8 +32,8 @@ async function sendMail(env, to, code) {
     body: JSON.stringify({
       from: FROM,
       to: [to],
-      subject: "lofla库存本登录验证码：" + code,
-      text: "你的 lofla库存本 登录验证码是 " + code + "，10 分钟内有效。\n如果不是你本人操作，请忽略这封邮件。",
+      subject: "lofla库存本 / Lagerbuch – " + code,
+      text: "你的 lofla库存本 登录验证码是 " + code + "，10 分钟内有效。\n如果不是你本人操作，请忽略这封邮件。\n\nIhr Anmeldecode für lofla Lagerbuch lautet " + code + " (10 Minuten gültig).\nFalls Sie das nicht angefordert haben, ignorieren Sie diese E-Mail.",
     }),
   });
   return res.ok;
