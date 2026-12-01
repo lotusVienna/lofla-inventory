@@ -71,12 +71,17 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <body>
 <div id="home">
  <div style="display:flex;gap:10px;margin-bottom:12px"><input id="q" type="search" placeholder="搜索顾客" style="flex:1;min-width:0"><button id="menu-btn" class="mb" aria-label="菜单">☰<i id="menu-dot"></i></button></div>
- <div class="sg" id="tabs" style="margin-bottom:12px"><button data-v="h" class="on">首页</button><button data-v="s">库存</button></div>
+ <div class="sg" id="tabs" style="margin-bottom:12px"><button data-v="h" class="on">首页</button><button data-v="p">供应商</button><button data-v="s">库存</button></div>
  <div id="hview">
   <div class="item" id="inbox" style="border-color:var(--acc)"><div class="c"><div style="font-weight:700">进货入库</div><div class="n" id="inbox-n"></div></div><div class="amt zero">›</div></div>
   <button class="btn-add" id="addc">+ 新增顾客</button>
   <div class="hint" style="margin:0 2px 8px">点顾客查看记录并记一笔，长按顾客修改信息</div>
   <div id="clist"></div>
+ </div>
+ <div id="pview" hidden>
+  <button class="btn-add" id="addp">+ 新增供应商</button>
+  <div class="hint" style="margin:0 2px 8px">点供应商查看进货记录并记一笔，长按供应商修改信息</div>
+  <div id="plist2"></div>
  </div>
  <div id="sview" hidden>
   <div class="sum"><div style="font-size:13px;opacity:.85">当前库存</div><div class="bal" id="sbal"></div><div class="row" id="sinfo"></div></div>
@@ -205,6 +210,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <dialog id="dlg">
 <div id="dt" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="date" type="date">
+<div id="supbox" hidden><label>供应商（选填）</label><select id="dsup"></select></div>
 <label>商品（可多选）</label>
 <input id="ifilter" type="search" placeholder="筛选商品…" hidden style="margin-bottom:8px;height:38px;font-size:14px">
 <div class="cats" id="items"></div>
@@ -238,7 +244,13 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","本次送达数量":"Diesmal geliefert","全部送达":"Alles geliefert","重置为未送达":"Auf offen zurücksetzen","确定":"OK",
+"备注":"Bemerkung","供应商":"Lieferanten","搜索供应商":"Lieferanten suchen","+ 新增供应商":"+ Neuer Lieferant",
+"点供应商查看进货记录并记一笔，长按供应商修改信息":"Lieferant antippen für Wareneingänge, lang drücken zum Bearbeiten",
+"供应商信息":"Lieferantendaten","新增供应商":"Neuer Lieferant","删除供应商":"Lieferant löschen","供应商（选填）":"Lieferant (optional)","无供应商":"Kein Lieferant",
+"{c} · 进货":"{c} · Wareneingang","还没有供应商<br>点上面的「+ 新增供应商」添加":"Noch keine Lieferanten<br>Oben auf „+ Neuer Lieferant“ tippen","没有找到相关供应商":"Keine Lieferanten gefunden",
+"点击查看进货记录":"Antippen für Wareneingänge","请填写供应商名字":"Bitte Namen eingeben","已经有同名供应商":"Lieferant mit diesem Namen existiert bereits",
+"删除供应商「{n}」？\n已有的 {c} 条进货记录会保留，只是不再显示供应商。":"Lieferant „{n}“ löschen?\nDie {c} vorhandenen Wareneingänge bleiben erhalten, nur ohne Lieferant.",
+"删除供应商「{n}」？":"Lieferant „{n}“ löschen?","顾客/供应商":"Kunde/Lieferant","本次送达数量":"Diesmal geliefert","全部送达":"Alles geliefert","重置为未送达":"Auf offen zurücksetzen","确定":"OK",
 "订 {q} {u} · 已送 {d} · 还差 {r}":"Bestellt {q} {u} · geliefert {d} · noch offen {r}","已送 {d}/{q}":"{d}/{q} geliefert",
 "不能超过还差的数量 {r}":"Nicht mehr als die offene Menge ({r})","请填写送达数量":"Bitte Liefermenge eingeben","请先填写数量":"Bitte zuerst die Menge eingeben",
 "{a} 项已送达 · {p} 项部分送达 · {b} 项未送达":"{a} geliefert · {p} teilweise · {b} offen","部分 {d}/{q}":"Teilweise {d}/{q}",
@@ -319,8 +331,8 @@ const normC=a=>{const out=[],seen=new Set();(Array.isArray(a)?a:[]).forEach(x=>{
  const name=x.name.trim().slice(0,40);if(!name||seen.has(name))return;seen.add(name);
  out.push({name,phone:String(x.phone||"").slice(0,40),addr:String(x.addr||"").slice(0,200),note:String(x.note||"").slice(0,200)})});return out.slice(0,500)};
 let units=LS.get("stock_units",null);units=Array.isArray(units)?okA(units,200,12):(LANG==="de"?["Stk","Karton","Pack"]:["个","箱","包"]);
-let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",[]));
-const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);S.setAt=Date.now();saveS();scheduleSync()};
+let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",[])),sups=normC(LS.get("stock_sups",[]));
+const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
 let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
@@ -333,9 +345,12 @@ const fnum=(n,l)=>rnd(n).toLocaleString(l==="de"?"de-DE":"zh-CN",{maximumFractio
 const fq=n=>fnum(n,LANG);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const byNew=(a,b)=>b.date.localeCompare(a.date)||b.id-a.id;
-function ensureCusts(){const names=new Set(custs.map(c=>c.name));let ch=false;
- data.forEach(r=>{if(r.cust&&!names.has(r.cust)){custs.push({name:r.cust,phone:"",addr:"",note:""});names.add(r.cust);ch=true}});
- if(ch)LS.set("stock_custs",custs)}
+function ensureCusts(){const cn=new Set(custs.map(c=>c.name)),sn=new Set(sups.map(c=>c.name));let c1=false,c2=false;
+ data.forEach(r=>{if(!r.cust)return;
+  if(r.type==="out"&&!cn.has(r.cust)){custs.push({name:r.cust,phone:"",addr:"",note:""});cn.add(r.cust);c1=true}
+  if(r.type==="in"&&!sn.has(r.cust)){sups.push({name:r.cust,phone:"",addr:"",note:""});sn.add(r.cust);c2=true}});
+ if(c1)LS.set("stock_custs",custs);if(c2)LS.set("stock_sups",sups)}
+const curParty=()=>cur.kind==="s"?sups.find(x=>x.name===cur.name):custs.find(x=>x.name===cur.name);
 
 /* ---------- 库存计算 ---------- */
 function stockRows(){const m=new Map();
@@ -364,7 +379,7 @@ function lastDeliv(){const m={};data.forEach(r=>{if(r.cust&&r.type==="out"&&(!m[
 function renderHome(){
  const ld=lastDeliv(),qv=$("q").value.trim().toLowerCase();
  const un={};data.forEach(r=>{if(r.type==="out"&&r.cust&&dq(r)<r.qty-1e-9)un[r.cust]=(un[r.cust]||0)+1});
- const inN=data.filter(r=>r.type==="in"&&!r.cust&&r.date.startsWith(today().slice(0,7)));
+ const inN=data.filter(r=>r.type==="in"&&r.date.startsWith(today().slice(0,7)));
  $("inbox-n").textContent=t("记录进货、补充库存 · 本月 {n} 次",{n:groups(inN).length});
  let L=custs.filter(c=>!qv||[c.name,c.phone,c.addr].join(" ").toLowerCase().includes(qv));
  L=[...L].sort((a,b)=>(ld[b.name]||"").localeCompare(ld[a.name]||"")||a.name.localeCompare(b.name));
@@ -381,6 +396,23 @@ function renderHome(){
   const am=b.querySelector(".amt");
   if(un[c.name]){am.textContent=t("未送达 {n}",{n:un[c.name]});am.className="amt out"}else am.textContent=ld[c.name]?t("上次 {d}",{d:fmtDay(ld[c.name],LANG)}):"";
   press(b,()=>openPage({kind:"c",name:c.name}),()=>openCDlg(c));el.append(b)})}
+function renderSups(){
+ const qv=$("q").value.trim().toLowerCase(),ld={};
+ data.forEach(r=>{if(r.type==="in"&&r.cust&&(!ld[r.cust]||r.date>ld[r.cust]))ld[r.cust]=r.date});
+ let L=sups.filter(c=>!qv||[c.name,c.phone,c.addr].join(" ").toLowerCase().includes(qv));
+ L=[...L].sort((a,b)=>(ld[b.name]||"").localeCompare(ld[a.name]||"")||a.name.localeCompare(b.name));
+ const el=$("plist2");el.textContent="";
+ if(!sups.length){el.innerHTML='<div class="empty">'+t("还没有供应商<br>点上面的「+ 新增供应商」添加")+'</div>';return}
+ if(!L.length){el.innerHTML='<div class="empty">'+t("没有找到相关供应商")+'</div>';return}
+ L.forEach(c=>{const b=mk("div","item");
+  b.innerHTML='<div class="c"><div style="font-weight:700"></div><div class="n"></div></div><div class="amt zero"></div>';
+  b.querySelector(".c div").textContent=c.name;
+  const ne=b.querySelector(".n");
+  if(c.phone||c.addr){if(c.phone)ne.append(document.createTextNode(c.phone+(c.addr?" · ":"")));
+   if(c.addr){const a=mk("span","addr",c.addr);a.onclick=e=>{e.stopPropagation();openNav(c.addr)};ne.append(a)}}
+  else ne.textContent=t("点击查看进货记录");
+  b.querySelector(".amt").textContent=ld[c.name]?t("上次 {d}",{d:fmtDay(ld[c.name],LANG)}):"";
+  press(b,()=>openPage({kind:"s",name:c.name}),()=>openCDlg(c,"s"));el.append(b)})}
 function renderStock(){
  const G=stockByItem();const low=G.filter(x=>x.units.some(u=>u.stock<0)).length;
  $("sbal").textContent=t("{n} 种商品",{n:G.length});
@@ -396,9 +428,10 @@ function renderStock(){
   a.className="amt "+(neg?"out":zero?"zero":"in");el.append(b)})}
 function render(){
  const s=tab==="s";
- $("hview").hidden=s;$("sview").hidden=!s;$("q").style.visibility=s?"hidden":"visible";
+ $("hview").hidden=tab!=="h";$("pview").hidden=tab!=="p";$("sview").hidden=!s;$("q").style.visibility=s?"hidden":"visible";
+ $("q").placeholder=t(tab==="p"?"搜索供应商":"搜索顾客");
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===tab));
- if(s)renderStock();else renderHome();
+ if(s)renderStock();else if(tab==="p")renderSups();else renderHome();
  if(cur&&!$("page").hidden)renderPage()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.v;render()});
 $("q").oninput=render;
@@ -410,7 +443,7 @@ function groups(L){const m=new Map();
  L.forEach(r=>{const k=gk(r);let g=m.get(k);if(!g){g={key:k,date:r.date,type:r.type,cust:r.cust||"",recs:[]};m.set(k,g)}g.recs.push(r)});
  m.forEach(g=>g.recs.sort((a,b)=>a.id-b.id));
  return[...m.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.recs[0].id-a.recs[0].id)}
-const pageType=()=>cur&&cur.kind==="in"?"in":"out";
+const pageType=()=>cur&&cur.kind!=="c"?"in":"out";
 /* status 取值："" 未送 / "delivered" 全部送达 / "6" 已送 6（部分送达） */
 const stSan=v=>{v=String(v==null?"":v);return v==="delivered"?"delivered":(/^\d+(\.\d+)?$/.test(v)&&parseFloat(v)>0?String(rnd(parseFloat(v))):"")};
 const dq=r=>r.status==="delivered"?r.qty:(parseFloat(r.status)>0?Math.min(rnd(parseFloat(r.status)),r.qty):0);
@@ -428,13 +461,13 @@ function showHome(){cur=null;$("page").hidden=true;$("home").hidden=false;render
 window.addEventListener("popstate",()=>{if(cur)showHome()});
 $("back").onclick=()=>history.back();
 function renderPage(){
- const isIn=cur.kind==="in";
- $("pt").textContent=isIn?t("进货入库"):cur.name;
- $("pinfo").style.visibility=isIn?"hidden":"visible";
+ const isIn=cur.kind!=="c";
+ $("pt").textContent=cur.kind==="in"?t("进货入库"):cur.name;
+ $("pinfo").style.visibility=cur.kind==="in"?"hidden":"visible";
  $("pexp").hidden=isIn;$("pst").hidden=isIn;
- const cc=isIn?null:custs.find(x=>x.name===cur.name);$("paddr").hidden=!(cc&&cc.addr);if(cc&&cc.addr)$("paddr-t").textContent=cc.addr;
+ const cc=cur.kind==="in"?null:curParty();$("paddr").hidden=!(cc&&cc.addr);if(cc&&cc.addr)$("paddr-t").textContent=cc.addr;
  $("pmt").textContent=fmtMonth(ym,LANG);
- const all=data.filter(r=>isIn?(r.type==="in"&&!r.cust):r.cust===cur.name);
+ const all=data.filter(r=>cur.kind==="in"?r.type==="in":cur.kind==="s"?(r.type==="in"&&r.cust===cur.name):(r.type==="out"&&r.cust===cur.name));
  const L=all.filter(r=>r.date.startsWith(ym)),G=groups(L);
  $("plab").textContent=isIn?t("本月进货"):t("本月送货");
  $("pbal").textContent=t("{n} 次",{n:G.length});
@@ -448,6 +481,7 @@ function renderPage(){
  let last="";
  G.forEach(g=>{if(g.date!==last){last=g.date;el.append(mk("div","day",fmtDay(g.date,LANG)))}
   const b=mk("div","item grp");
+  if(cur.kind==="in"&&g.cust){const gh=mk("div","gh");gh.append(mk("span","hint","🚚 "+g.cust));b.append(gh)}
   if(!isIn){const gh=mk("div","gh"),gs=gstat(g);
    gh.append(mk("span","hint",t("共 {n} 项",{n:g.recs.length})));
    const pb=mk("button","pill"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
@@ -464,28 +498,39 @@ function renderPage(){
 function shift(d){const [y,m]=ym.split("-").map(Number);const tt=new Date(y,m-1+d,1);ym=tt.getFullYear()+"-"+String(tt.getMonth()+1).padStart(2,"0");renderPage()}
 $("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
 $("pexp").onclick=()=>openExport(ym,cur.name);
-$("paddr").onclick=()=>{const c=custs.find(x=>x.name===cur.name);if(c&&c.addr)openNav(c.addr)};
-$("pinfo").onclick=()=>{const c=custs.find(x=>x.name===cur.name);if(c)openCDlg(c)};
+$("paddr").onclick=()=>{const c=curParty();if(c&&c.addr)openNav(c.addr)};
+$("pinfo").onclick=()=>{const c=curParty();if(c)openCDlg(c,cur.kind==="s"?"s":"c")};
 
 /* ---------- 顾客信息 ---------- */
 function cw(x){$("c-warn").textContent=x;$("c-warn").hidden=false}
-function openCDlg(c){editCust=c||null;$("cdt").textContent=c?t("顾客信息"):t("新增顾客");
+let editKind="c";
+const listOf=k=>k==="s"?sups:custs;
+const recKind=(r,k)=>r.type===(k==="s"?"in":"out")&&r.cust;
+function openCDlg(c,kind){editKind=kind||"c";editCust=c||null;const sp=editKind==="s";
+ $("cdt").textContent=c?t(sp?"供应商信息":"顾客信息"):t(sp?"新增供应商":"新增顾客");
+ $("cdel").textContent=t(sp?"删除供应商":"删除顾客");
  $("c-name").value=c?c.name:"";$("c-phone").value=c?c.phone:"";$("c-addr").value=c?c.addr:"";$("c-note").value=c?c.note:"";
  $("c-warn").hidden=true;$("cdel").hidden=!c;$("cdlg").showModal();if(!c)$("c-name").focus()}
-$("addc").onclick=()=>openCDlg();$("c-cancel").onclick=()=>$("cdlg").close();
-$("c-save").onclick=()=>{const name=$("c-name").value.trim().slice(0,40);
- if(!name){cw(t("请填写顾客名字"));return}
- if(custs.some(x=>x.name===name&&x!==editCust)){cw(t("已经有同名顾客"));return}
+$("addc").onclick=()=>openCDlg(null,"c");$("addp").onclick=()=>openCDlg(null,"s");$("c-cancel").onclick=()=>$("cdlg").close();
+$("c-save").onclick=()=>{const sp=editKind==="s",name=$("c-name").value.trim().slice(0,40);
+ if(!name){cw(t(sp?"请填写供应商名字":"请填写顾客名字"));return}
+ if(listOf(editKind).some(x=>x.name===name&&x!==editCust)){cw(t(sp?"已经有同名供应商":"已经有同名顾客"));return}
  const v={name,phone:$("c-phone").value.trim().slice(0,40),addr:$("c-addr").value.trim().slice(0,200),note:$("c-note").value.trim().slice(0,200)};
- if(editCust){const old=editCust.name;custs[custs.indexOf(editCust)]=v;
-  if(old!==name){const now=Date.now();data.forEach(r=>{if(r.cust===old){r.cust=name;r.updated_at=now}});persistRaw();if(cur&&cur.kind==="c"&&cur.name===old)cur.name=name}}
- else custs.push(v);
+ if(editCust){const old=editCust.name,arr=listOf(editKind);arr[arr.indexOf(editCust)]=v;
+  if(old!==name){const now=Date.now();data.forEach(r=>{if(recKind(r,editKind)&&r.cust===old){r.cust=name;r.updated_at=now}});persistRaw();if(cur&&cur.kind===editKind&&cur.name===old)cur.name=name}}
+ else listOf(editKind).push(v);
  saveLists();$("cdlg").close();render()};
-$("cdel").onclick=()=>{const n=editCust.name,mine=data.filter(r=>r.cust===n);
- if(!confirm(mine.length?t("删除顾客「{n}」？\n他的 {c} 条记录也会一起删除，库存会相应变化，无法恢复。",{n,c:mine.length}):t("删除顾客「{n}」？",{n})))return;
- const now=Date.now();mine.forEach(r=>{tomb=tomb.filter(z=>z.id!==r.id);tomb.push({id:r.id,updated_at:now})});saveT();
- data=data.filter(r=>r.cust!==n);custs=custs.filter(x=>x!==editCust);persistRaw();saveLists();$("cdlg").close();
- if(cur)history.back();else render()};
+$("cdel").onclick=()=>{const n=editCust.name,sp=editKind==="s",mine=data.filter(r=>recKind(r,editKind)&&r.cust===n);
+ const now=Date.now();
+ if(sp){ /* 供应商：只删资料，已有进货记录保留（不再显示供应商），库存不变 */
+  if(!confirm(mine.length?t("删除供应商「{n}」？\n已有的 {c} 条进货记录会保留，只是不再显示供应商。",{n,c:mine.length}):t("删除供应商「{n}」？",{n})))return;
+  mine.forEach(r=>{r.cust="";r.updated_at=now});sups=sups.filter(x=>x!==editCust);persistRaw()}
+ else{
+  if(!confirm(mine.length?t("删除顾客「{n}」？\n他的 {c} 条记录也会一起删除，库存会相应变化，无法恢复。",{n,c:mine.length}):t("删除顾客「{n}」？",{n})))return;
+  mine.forEach(r=>{tomb=tomb.filter(z=>z.id!==r.id);tomb.push({id:r.id,updated_at:now})});saveT();
+  data=data.filter(r=>!(recKind(r,"c")&&r.cust===n));custs=custs.filter(x=>x!==editCust);persistRaw()}
+ saveLists();$("cdlg").close();
+ if(cur&&cur.kind===editKind&&cur.name===n)history.back();else render()};
 
 /* ---------- 记一笔（可多选商品，每个商品单独的送达状态） ---------- */
 function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter){
@@ -541,7 +586,11 @@ function drawLines(){const box=$("lines");box.textContent="";
   r.append(qi,us);row.append(h,r,st);box.append(row);upd()})}
 function openDlg(g){editGroup=g||null;removedIds=[];
  lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,dq:dq(r)})):[];
- const title=cur.kind==="in"?t("进货入库"):t("{c} · 出货",{c:cur.name});
+ const title=cur.kind==="in"?t("进货入库"):cur.kind==="s"?t("{c} · 进货",{c:cur.name}):t("{c} · 出货",{c:cur.name});
+ $("supbox").hidden=cur.kind!=="in";
+ if(cur.kind==="in"){const sel=$("dsup");sel.textContent="";const o0=document.createElement("option");o0.value="";o0.textContent=t("无供应商");sel.append(o0);
+  const names=sups.map(x=>x.name);if(g&&g.cust&&!names.includes(g.cust))names.push(g.cust);
+  [...names].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=g?g.cust:""}
  $("dt").textContent=g?t("{t}（修改）",{t:title}):title;
  $("date").value=g?g.date:today();$("note").value=g?(g.recs.find(r=>r.note)||{note:""}).note:"";
  $("del").hidden=!g;$("ifilter").value="";$("warn").hidden=true;
@@ -551,7 +600,7 @@ function warn(x){const w=$("warn");w.textContent=x;w.hidden=false;w.scrollIntoVi
 $("save").onclick=()=>{
  if(!lines.length){warn(t("请先点选商品"));return}
  for(const l of lines){if(!(parseFloat(l.qty)>0)){warn(t("请填写「{i}」的数量",{i:l.item}));return}if(!l.unit){warn(t("请选择「{i}」的单位",{i:l.item}));return}}
- const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=typ==="out"?cur.name:"";
+ const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=cur.kind==="in"?$("dsup").value:cur.name;
  const prefix=editGroup?Math.floor(editGroup.recs[0].id/1000):now;
  const used=new Set(data.map(r=>r.id));let sfx=0;
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
@@ -710,7 +759,7 @@ $("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$(
 $("exp-csv").onclick=()=>{if(!data.length){alert(t("还没有数据可导出"));return}
  const xl=LS.get("stock_xlang","de")==="zh"?"zh":"de",de=xl==="de",E=(k,v)=>tr(xl,k,v);
  const ty=r=>r.type==="in"?(de?"Wareneingang":"进货"):(de?"Warenausgang":"出货");
- const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客"),E("数量"),E("单位"),E("备注"),E("状态")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+ const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
   .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):""]));
  shareFile((de?"lofla-Lagerbuch-":"lofla库存本-")+today()+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8")};
 function parseCSV(text,sep){const out=[];let row=[],f="",inq=false;for(let i=0;i<text.length;i++){const c=text[i];
@@ -727,7 +776,7 @@ $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
  if(!confirm(t("导入 {n} 条记录并与现有数据合并？",{n:rows.length})))return;
  rows.forEach(({x,d,n})=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=(x[1]==="进货"||x[1]==="Wareneingang")?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
-  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:ty==="out"?cu:"",qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):""})});
+  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):""})});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
@@ -831,12 +880,13 @@ function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r
  if(ch){data=[...m.values()];persistRaw()}return ch}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
- const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs);
+ const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups);
  if(first){const u=(a,b)=>[...new Set(a.concat(b))];units=u(units,ru);items=u(items,ri);
-  const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));S.setAt=Date.now()}
- else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
+  const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));
+  const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));S.setAt=Date.now()}
+ else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
  else return;
- LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs)}
+ LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups)}
 async function doSync(manual){
  if(!S.token||syncing)return;syncing=true;syncMsg="同步中…";updateSyncUI();
  try{
@@ -853,7 +903,7 @@ async function doSync(manual){
   const tsent=tomb.slice();
   const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
-  const setObj=setDirty?{data:{units,items,custs},updated_at:S.setAt}:null;
+  const setObj=setDirty?{data:{units,items,custs,sups},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
    const chunk=out.slice(i*100,i*100+100);
    if(!chunk.length&&!(i===0&&setObj))break;
