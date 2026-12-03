@@ -34,6 +34,8 @@ jobs:
         run: npx --yes wrangler@4 d1 execute lofla-inventory --remote --yes --file=schema.sql
       - name: Add status column (databases created before v3)
         run: npx --yes wrangler@4 d1 execute lofla-inventory --remote --yes --command "ALTER TABLE records ADD COLUMN status TEXT" || true
+      - name: Add pay column (databases created before v8)
+        run: npx --yes wrangler@4 d1 execute lofla-inventory --remote --yes --command "ALTER TABLE records ADD COLUMN pay TEXT" || true
       - name: Deploy worker
         run: npx --yes wrangler@4 deploy
       - name: Set Resend key

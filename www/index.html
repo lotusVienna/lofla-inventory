@@ -50,6 +50,11 @@ html.lock{overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%;margin:0 auto;overflow:hidden}
 .addr{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
 dialog{max-height:88vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+dialog.fx{padding:0;overflow:hidden}
+dialog.fx[open]{display:flex;flex-direction:column}
+dialog.fx .dbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 18px 10px}
+dialog.fx .dfoot{flex:none;padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card)}
+.dfoot .act{margin-top:0}
 dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,520px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
@@ -84,6 +89,8 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
   <div id="plist2"></div>
  </div>
  <div id="sview" hidden>
+  <button class="btn-add" id="adds">+ 添加库存</button>
+  <div class="hint" style="margin:0 2px 8px">点一行可以修改库存数量（用于录入初始库存）</div>
   <div class="sum"><div style="font-size:13px;opacity:.85">当前库存</div><div class="bal" id="sbal"></div><div class="row" id="sinfo"></div></div>
   <div id="slist"></div>
  </div>
@@ -93,7 +100,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
  <div class="top"><button id="back" aria-label="返回">‹</button><h1 id="pt"></h1><button id="pinfo" aria-label="顾客信息">ⓘ</button></div>
  <button class="item" id="paddr" hidden style="margin:10px 0 0"><span style="font-size:20px">📍</span><div class="c"><div class="addr" id="paddr-t" style="overflow-wrap:anywhere"></div><div class="n">点击导航</div></div></button>
  <div class="top" style="margin-top:12px"><button id="prev" aria-label="上个月">‹</button><h1 id="pmt" style="font-size:16px"></h1><button id="next" aria-label="下个月">›</button></div>
- <div class="sum"><div style="font-size:13px;opacity:.85" id="plab"></div><div class="bal" id="pbal"></div><div class="row" id="pst" style="margin-bottom:4px"></div><div class="row" id="ptot"></div></div>
+ <div class="sum"><div style="font-size:13px;opacity:.85" id="plab"></div><div class="bal" id="pbal"></div><div class="row" id="pst" style="margin-bottom:4px"></div><div class="row" id="ppay" style="margin-bottom:4px"></div><div class="row" id="ptot"></div></div>
  <button class="mi" id="pexp" style="text-align:center"></button>
  <div id="plist"></div>
  <div class="hint" style="text-align:center;margin-top:14px">长按一条记录可以修改或删除</div>
@@ -101,11 +108,12 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 </div>
 <input type="file" id="imp" accept=".csv,text/csv" hidden>
 
-<dialog id="mdlg">
+<dialog id="mdlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:10px">菜单</div>
 <button class="mi" id="sum-btn">月度汇总</button>
 <button class="mi" id="xd-btn">导出送货明细</button>
 <button class="mi" id="um-btn">单位管理</button>
+<button class="mi" id="pm-btn">支付方式管理</button>
 <button class="mi" id="lang-btn">语言 / Sprache</button>
 <button class="mi" id="acct-btn">账号与同步</button>
 <button class="mi" id="exp-csv">导出全部记录（备份）</button>
@@ -113,29 +121,53 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <button class="mi" id="upd-btn">检查更新</button>
 <div id="syncst" style="text-align:center;font-size:12px;color:var(--mute);margin-top:12px"></div>
 <div id="ver" style="text-align:center;font-size:12px;color:var(--mute);margin-top:6px"></div>
-<div class="act"><button id="m-close">关闭</button></div>
+</div><div class="dfoot"><div class="act"><button id="m-close">关闭</button></div></div>
 </dialog>
 
-<dialog id="ldlg">
+<dialog id="ldlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:10px">语言 / Sprache</div>
 <div class="sg" id="lseg"><button data-l="zh">中文</button><button data-l="de">Deutsch</button></div>
-<div class="act"><button id="l-close">关闭</button></div>
+</div><div class="dfoot"><div class="act"><button id="l-close">关闭</button></div></div>
 </dialog>
 
-<dialog id="ddlg">
+<dialog id="ddlg" class="fx"><div class="dbody">
 <div id="dd-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <div id="dd-info" class="hint" style="margin:0 0 4px"></div>
-<div id="dd-in">
- <label>本次送达数量</label><input id="dd-qty" type="number" inputmode="decimal" step="any">
- <div id="dd-warn" class="warn" hidden></div>
- <div class="act"><button id="dd-cancel">取消</button><button class="ok" id="dd-ok">确定</button></div>
-</div>
+<div id="dd-in"><label>本次送达数量</label><input id="dd-qty" type="number" inputmode="decimal" step="any"><div id="dd-warn" class="warn" hidden></div></div>
+</div><div class="dfoot">
+<div class="act" id="dd-actrow"><button id="dd-cancel">取消</button><button class="ok" id="dd-ok">确定</button></div>
 <button class="mi" id="dd-all" style="margin-top:10px;text-align:center">全部送达</button>
-<button class="mi" id="dd-reset" style="text-align:center;color:var(--out)">重置为未送达</button>
+<button class="mi" id="dd-reset" style="text-align:center;color:var(--out);margin-bottom:0">重置为未送达</button>
 <div class="act" id="dd-close-row" hidden><button id="dd-close">关闭</button></div>
+</div></dialog>
+
+<dialog id="pydlg" class="fx"><div class="dbody">
+<div style="font-weight:700;font-size:17px;margin-bottom:8px">支付</div>
+<div id="py-box"></div><div id="py-warn" class="warn" hidden></div>
+</div><div class="dfoot"><div class="act"><button id="py-cancel">取消</button><button class="ok" id="py-ok">确定</button></div></div>
 </dialog>
 
-<dialog id="ndlg">
+<dialog id="pmdlg" class="fx"><div class="dbody">
+<div style="font-weight:700;font-size:17px;margin-bottom:6px">支付方式管理</div>
+<div class="hint" style="margin:0 0 8px">点支付方式即可删除，已有记录使用时会先提示。</div>
+<div class="cats" id="pm-list"></div>
+<label>添加支付方式</label>
+<div style="display:flex;gap:8px"><input id="pm-in" type="text" maxlength="20" placeholder="如 现金、转账、支票"><button class="mb" id="pm-add" style="width:90px;font-size:15px">添加</button></div>
+</div><div class="dfoot"><div class="act"><button class="ok" id="pm-close">完成</button></div></div>
+</dialog>
+
+<dialog id="adjdlg" class="fx"><div class="dbody">
+<div id="aj-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
+<div id="aj-info" class="hint" style="margin:0 0 6px"></div>
+<div id="aj-itembox"><label>商品名称</label><input id="aj-item" type="text" list="aj-items" maxlength="60"><datalist id="aj-items"></datalist></div>
+<label>单位</label><select id="aj-unit"></select>
+<label>库存数量</label><input id="aj-qty" type="number" inputmode="decimal" step="any">
+<div class="hint">这里填写的是现在仓库里实际有多少。App 会自动补上之前没有记录的部分（期初库存）。</div>
+<div id="aj-warn" class="warn" hidden></div>
+</div><div class="dfoot"><div class="act"><button id="aj-cancel">取消</button><button class="ok" id="aj-ok">保存</button></div></div>
+</dialog>
+
+<dialog id="ndlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:4px">导航</div>
 <div id="n-addr" style="font-size:14px;color:var(--mute);margin-bottom:12px;overflow-wrap:anywhere"></div>
 <button class="mi" id="n-gmaps">Google 地图导航</button>
@@ -143,48 +175,48 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <button class="mi" id="n-geo">用其他地图软件打开</button>
 <button class="mi" id="n-copy">复制地址</button>
 <div id="n-msg" class="hint" style="text-align:center;min-height:16px"></div>
-<div class="act"><button id="n-close">关闭</button></div>
+</div><div class="dfoot"><div class="act"><button id="n-close">关闭</button></div></div>
 </dialog>
 
-<dialog id="xdlg">
+<dialog id="xdlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">导出送货明细</div>
 <label>月份</label><select id="x-month"></select>
 <label>顾客</label><select id="x-cust"></select>
 <label>格式</label><select id="x-fmt"><option value="pdf">PDF（方便打印、发给顾客）</option><option value="csv">CSV（用 Excel 打开）</option></select>
 <label>文件语言</label><select id="x-lang"><option value="de">Deutsch</option><option value="zh">中文</option></select>
-<div class="hint">每条商品都带送达状态，末尾有当月各商品合计。</div>
-<div class="act"><button id="x-cancel">取消</button><button class="ok" id="x-go">导出</button></div>
+<div class="hint">每条商品都带送达状态，每笔都带支付状态，末尾有当月各商品合计。</div>
+</div><div class="dfoot"><div class="act"><button id="x-cancel">取消</button><button class="ok" id="x-go">导出</button></div></div>
 </dialog>
 
-<dialog id="umdlg">
+<dialog id="umdlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">单位管理</div>
 <div class="hint" style="margin:0 0 8px">点单位即可删除，已有记录不受影响。</div>
 <div class="cats" id="um-list"></div>
 <label>添加单位</label>
 <div style="display:flex;gap:8px"><input id="um-in" type="text" maxlength="6" placeholder="如 箱、包、个、kg"><button class="mb" id="um-add" style="width:90px;font-size:15px">添加</button></div>
-<div class="act"><button class="ok" id="um-close">完成</button></div>
+</div><div class="dfoot"><div class="act"><button class="ok" id="um-close">完成</button></div></div>
 </dialog>
 
-<dialog id="cdlg">
+<dialog id="cdlg" class="fx"><div class="dbody">
 <div id="cdt" style="font-weight:700;font-size:17px;margin-bottom:6px">顾客信息</div>
 <label>名字</label><input id="c-name" type="text" maxlength="40">
 <label>电话（选填）</label><input id="c-phone" type="tel" maxlength="40">
 <label>地址（选填）</label><input id="c-addr" type="text" maxlength="200">
 <label>备注（选填）</label><input id="c-note" type="text" maxlength="200">
 <div id="c-warn" class="warn" hidden></div>
-<div class="act"><button id="c-cancel">取消</button><button class="ok" id="c-save">保存</button></div>
-<button class="dangerbtn" id="cdel" hidden>删除顾客</button>
+</div><div class="dfoot"><div class="act"><button id="c-cancel">取消</button><button class="ok" id="c-save">保存</button></div>
+<button class="dangerbtn" id="cdel" hidden style="margin-top:10px">删除顾客</button></div>
 </dialog>
 
-<dialog id="udlg">
+<dialog id="udlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:8px">更新</div>
 <div id="u-msg" style="font-size:14px;line-height:1.5"></div>
 <div style="height:8px;background:var(--line);border-radius:4px;margin:14px 0;overflow:hidden"><i id="u-bar" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>
-<div class="act"><button class="ok" id="u-open" hidden>打开安装界面</button><button id="u-web" hidden>用浏览器下载</button></div>
-<div class="act"><button id="u-close">关闭</button></div>
+</div><div class="dfoot"><div class="act"><button class="ok" id="u-open" hidden>打开安装界面</button><button id="u-web" hidden>用浏览器下载</button></div>
+<div class="act" style="margin-top:8px"><button id="u-close">关闭</button></div></div>
 </dialog>
 
-<dialog id="adlg">
+<dialog id="adlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:6px">账号与同步</div>
 <div id="a-out">
  <div style="font-size:13px;color:var(--mute);margin-bottom:8px">用邮箱登录后，记录会同步到云端，可在手机和电脑网页上共用，换手机也不会丢。本机现有记录会在登录后上传。</div>
@@ -199,15 +231,15 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
  <button id="a-del" style="margin-top:14px;width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--out);font:inherit">删除云端账号和数据</button>
 </div>
 <div id="a-msg" style="font-size:13px;margin-top:10px;min-height:18px;color:var(--mute)"></div>
-<div class="act"><button id="a-close">关闭</button></div>
+</div><div class="dfoot"><div class="act"><button id="a-close">关闭</button></div></div>
 </dialog>
 
-<dialog id="sdlg">
+<dialog id="sdlg" class="fx"><div class="dbody">
 <div class="sg"><button data-m="m" class="on">按月</button><button data-m="y">按年</button></div>
 <div id="stitle" style="font-weight:700;margin:12px 0 4px"></div><div id="sbody"></div>
-<div class="act"><button class="ok" id="sclose">关闭</button></div></dialog>
+</div><div class="dfoot"><div class="act"><button class="ok" id="sclose">关闭</button></div></div></dialog>
 
-<dialog id="dlg">
+<dialog id="dlg" class="fx"><div class="dbody">
 <div id="dt" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="date" type="date">
 <div id="supbox" hidden><label>供应商（选填）</label><select id="dsup"></select></div>
@@ -216,9 +248,10 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div class="cats" id="items"></div>
 <div class="hint">长按商品可从列表删除，已有记录不受影响</div>
 <div id="lines"></div>
+<div id="paybox" hidden><label>支付</label><div id="pay-w"></div></div>
 <div id="warn" class="warn" hidden></div>
 <label>备注</label><input id="note" type="text" placeholder="选填">
-<div class="act"><button class="del" id="del" hidden>删除</button><button id="cancel">取消</button><button class="ok" id="save">保存</button></div>
+</div><div class="dfoot"><div class="act"><button class="del" id="del" hidden>删除</button><button id="cancel">取消</button><button class="ok" id="save">保存</button></div></div>
 </dialog>
 
 <script>
@@ -244,7 +277,16 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","供应商":"Lieferanten","搜索供应商":"Lieferanten suchen","+ 新增供应商":"+ Neuer Lieferant",
+"备注":"Bemerkung","支付":"Zahlung","未支付":"Nicht bezahlt","已支付":"Bezahlt","已支付 · {m}":"Bezahlt · {m}","未付":"Unbezahlt","现金":"Bar","转账":"Überweisung",
+"+ 新增支付方式":"+ Zahlungsart","新支付方式名称":"Name der neuen Zahlungsart","长按支付方式可删除":"Zahlungsart lang drücken zum Löschen","请选择支付方式":"Bitte Zahlungsart wählen",
+"「{p}」已被 {n} 条记录使用。\n删除后这些记录仍保留该支付方式，只是选择列表里不再显示。\n仍要删除吗？":"„{p}“ wird in {n} Einträgen verwendet.\nDiese Einträge behalten die Zahlungsart, sie erscheint nur nicht mehr in der Auswahl.\nTrotzdem löschen?",
+"支付方式管理":"Zahlungsarten verwalten","点支付方式即可删除，已有记录使用时会先提示。":"Zahlungsart antippen zum Löschen. Bei Verwendung erscheint zuvor eine Warnung.","添加支付方式":"Zahlungsart hinzufügen",
+"如 现金、转账、支票":"z. B. Bar, Überweisung, Scheck","还没有支付方式":"Noch keine Zahlungsarten","{a} 笔已支付 · {b} 笔未支付":"{a} bezahlt · {b} unbezahlt",
+"{n} 笔记录：{a} 笔已支付，{b} 笔未支付":"{n} Buchungen: {a} bezahlt, {b} unbezahlt","每条商品都带送达状态，每笔都带支付状态，末尾有当月各商品合计。":"Jeder Artikel mit Lieferstatus, jede Buchung mit Zahlungsstatus, am Ende die Summen pro Artikel.",
+"+ 添加库存":"+ Bestand hinzufügen","点一行可以修改库存数量（用于录入初始库存）":"Zeile antippen, um den Bestand zu ändern (z. B. Anfangsbestand)","添加库存":"Bestand hinzufügen","库存数量":"Bestandsmenge",
+"这里填写的是现在仓库里实际有多少。App 会自动补上之前没有记录的部分（期初库存）。":"Hier die tatsächlich vorhandene Menge eintragen. Die App ergänzt den bisher nicht erfassten Teil automatisch (Anfangsbestand).",
+"用于录入使用本 App 之前已有的库存":"Zum Erfassen des Bestands vor Nutzung dieser App","系统计算：进货 {a} − 出货 {b}，期初 {o}":"Berechnet: Eingang {a} − Ausgang {b}, Anfangsbestand {o}",
+"期初 {o}":"Anfangsbestand {o}","请填写商品名称":"Bitte Artikelnamen eingeben","请选择单位":"Bitte Einheit wählen","请填写库存数量":"Bitte Bestandsmenge eingeben","输入序号选择要修改的单位":"Nummer der Einheit eingeben","供应商":"Lieferanten","搜索供应商":"Lieferanten suchen","+ 新增供应商":"+ Neuer Lieferant",
 "点供应商查看进货记录并记一笔，长按供应商修改信息":"Lieferant antippen für Wareneingänge, lang drücken zum Bearbeiten",
 "供应商信息":"Lieferantendaten","新增供应商":"Neuer Lieferant","删除供应商":"Lieferant löschen","供应商（选填）":"Lieferant (optional)","无供应商":"Kein Lieferant",
 "{c} · 进货":"{c} · Wareneingang","还没有供应商<br>点上面的「+ 新增供应商」添加":"Noch keine Lieferanten<br>Oben auf „+ Neuer Lieferant“ tippen","没有找到相关供应商":"Keine Lieferanten gefunden",
@@ -332,7 +374,10 @@ const normC=a=>{const out=[],seen=new Set();(Array.isArray(a)?a:[]).forEach(x=>{
  out.push({name,phone:String(x.phone||"").slice(0,40),addr:String(x.addr||"").slice(0,200),note:String(x.note||"").slice(0,200)})});return out.slice(0,500)};
 let units=LS.get("stock_units",null);units=Array.isArray(units)?okA(units,200,12):(LANG==="de"?["Stk","Karton","Pack"]:["个","箱","包"]);
 let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",[])),sups=normC(LS.get("stock_sups",[]));
-const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);S.setAt=Date.now();saveS();scheduleSync()};
+let pays=LS.get("stock_pays",null);pays=Array.isArray(pays)?okA(pays,30,30):["cash","transfer"];
+const normOpen=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=Number(o[k]);if(k.includes("\u0001")&&isFinite(v)&&v!==0)m[k.slice(0,130)]=Math.round(v*1000)/1000});return m};
+let opening=normOpen(LS.get("stock_open",{}));
+const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
 let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
@@ -354,15 +399,16 @@ const curParty=()=>cur.kind==="s"?sups.find(x=>x.name===cur.name):custs.find(x=>
 
 /* ---------- 库存计算 ---------- */
 function stockRows(){const m=new Map();
- data.forEach(r=>{const k=r.item+"\u0001"+r.unit;let o=m.get(k);if(!o){o={item:r.item,unit:r.unit,in:0,out:0,last:""};m.set(k,o)}
-  o[r.type]+=r.qty;if(r.date>o.last)o.last=r.date});
- m.forEach(o=>{o.stock=rnd(o.in-o.out)});return[...m.values()]}
+ const row=(item,unit)=>{const k=item+"\u0001"+unit;let o=m.get(k);if(!o){o={item,unit,in:0,out:0,open:0,last:""};m.set(k,o)}return o};
+ Object.keys(opening).forEach(k=>{const [i,u]=k.split("\u0001");row(i,u).open=opening[k]});
+ data.forEach(r=>{const o=row(r.item,r.unit);o[r.type]+=r.qty;if(r.date>o.last)o.last=r.date});
+ m.forEach(o=>{o.stock=rnd(o.open+o.in-o.out)});return[...m.values()]}
 function stockByItem(){const g=new Map();
  stockRows().forEach(o=>{let x=g.get(o.item);if(!x){x={item:o.item,units:[],last:""};g.set(o.item,x)}x.units.push(o);if(o.last>x.last)x.last=o.last});
  g.forEach(x=>x.units.sort((a,b)=>a.unit.localeCompare(b.unit)));
  return[...g.values()].sort((a,b)=>b.last.localeCompare(a.last)||a.item.localeCompare(b.item))}
 const stockText=x=>x.units.map(u=>fq(u.stock)+" "+u.unit).join(" · ");
-function stockOf(item,unit,excl){let s=0;data.forEach(r=>{if(r.item===item&&r.unit===unit&&!(excl&&excl.includes(r.id)))s+=r.type==="in"?r.qty:-r.qty});return rnd(s)}
+function stockOf(item,unit,excl){let s=opening[item+"\u0001"+unit]||0;data.forEach(r=>{if(r.item===item&&r.unit===unit&&!(excl&&excl.includes(r.id)))s+=r.type==="in"?r.qty:-r.qty});return rnd(s)}
 
 /* ---------- 长按 ---------- */
 function press(el,tap,long){let tm=null,fired=false;
@@ -419,10 +465,11 @@ function renderStock(){
  $("sinfo").textContent=low?t("库存为负：{n} 种（出货多于进货）",{n:low}):t("进货和出货自动计算");
  const el=$("slist");el.textContent="";
  if(!G.length){el.innerHTML='<div class="empty">'+t("还没有库存<br>在「进货入库」里先记一笔进货")+'</div>';return}
- G.forEach(x=>{const b=mk("div","item");b.style.cursor="default";
+ G.forEach(x=>{const b=mk("div","item");
   b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
   b.querySelector(".c div").textContent=x.item;
-  b.querySelector(".n").textContent=t("进货 {a} · 出货 {b}",{a:x.units.map(u=>fq(u.in)+u.unit).join(", "),b:x.units.map(u=>fq(u.out)+u.unit).join(", ")});
+  b.querySelector(".n").textContent=t("进货 {a} · 出货 {b}",{a:x.units.map(u=>fq(u.in)+u.unit).join(", "),b:x.units.map(u=>fq(u.out)+u.unit).join(", ")})+(x.units.some(u=>u.open)?" · "+t("期初 {o}",{o:x.units.filter(u=>u.open).map(u=>fq(u.open)+u.unit).join(", ")}):"");
+  b.onclick=()=>{if(x.units.length===1)openAdj(x.units[0]);else pickAdjUnit(x)};
   const a=b.querySelector(".amt");a.textContent=stockText(x);
   const neg=x.units.some(u=>u.stock<0),zero=x.units.every(u=>u.stock===0);
   a.className="amt "+(neg?"out":zero?"zero":"in");el.append(b)})}
@@ -473,6 +520,8 @@ function renderPage(){
  $("pbal").textContent=t("{n} 次",{n:G.length});
  if(!isIn){let a=0,pp=0,b=0;L.forEach(r=>{const k=pillOf(dq(r),r.qty);k==="all"?a++:k==="part"?pp++:b++});
   $("pst").textContent=pp?t("{a} 项已送达 · {p} 项部分送达 · {b} 项未送达",{a,p:pp,b}):t("{a} 项已送达 · {b} 项未送达",{a,b})}
+ {const gp=G.filter(g=>cur.kind!=="in"||g.cust);const pa=gp.filter(g=>payOf(g)).length;
+  $("ppay").hidden=!gp.length;$("ppay").textContent=gp.length?t("{a} 笔已支付 · {b} 笔未支付",{a:pa,b:gp.length-pa}):""}
  const tot=new Map();L.filter(r=>r.type===(isIn?"in":"out")).forEach(r=>{const k=r.item+"\u0001"+r.unit;tot.set(k,(tot.get(k)||0)+r.qty)});
  $("ptot").textContent=tot.size?[...tot.entries()].map(([k,v])=>{const [i,u]=k.split("\u0001");return i+" "+fq(v)+u}).join("　"):t("这个月还没有记录");
  $("pexp").textContent=t("导出 {m}送货明细（PDF / CSV）",{m:mName(Number(ym.slice(5)),LANG)});
@@ -481,12 +530,15 @@ function renderPage(){
  let last="";
  G.forEach(g=>{if(g.date!==last){last=g.date;el.append(mk("div","day",fmtDay(g.date,LANG)))}
   const b=mk("div","item grp");
-  if(cur.kind==="in"&&g.cust){const gh=mk("div","gh");gh.append(mk("span","hint","🚚 "+g.cust));b.append(gh)}
-  if(!isIn){const gh=mk("div","gh"),gs=gstat(g);
-   gh.append(mk("span","hint",t("共 {n} 项",{n:g.recs.length})));
-   const pb=mk("button","pill"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
-   pb.onclick=e=>{e.stopPropagation();setGroupStatus(g,gs==="all"?"":"delivered")};
-   gh.append(pb);b.append(gh)}
+  const hasParty=cur.kind!=="in"||!!g.cust;
+  if(hasParty||!isIn){const gh=mk("div","gh"),rt=mk("span","lr2");
+   gh.append(mk("span","hint",isIn&&cur.kind==="in"?"🚚 "+g.cust:t("共 {n} 项",{n:g.recs.length})));
+   if(hasParty){const pm=payOf(g),pb2=mk("button","pill sm"+(pm?" ok":""),pm?t("已支付 · {m}",{m:payLabel(pm)}):t("未支付"));
+    pb2.onclick=e=>{e.stopPropagation();openPay(g)};rt.append(pb2)}
+   if(!isIn){const gs=gstat(g);
+    const pb=mk("button","pill sm"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
+    pb.onclick=e=>{e.stopPropagation();setGroupStatus(g,gs==="all"?"":"delivered")};rt.append(pb)}
+   gh.append(rt);b.append(gh)}
   g.recs.forEach(r=>{const l=mk("div","ln");l.append(mk("span","",r.item));
    const right=mk("span","lr2");right.append(mk("span","amt "+r.type,(r.type==="in"?"+":"-")+fq(r.qty)+" "+r.unit));
    if(!isIn){const d=dq(r);
@@ -533,11 +585,11 @@ $("cdel").onclick=()=>{const n=editCust.name,sp=editKind==="s",mine=data.filter(
  if(cur&&cur.kind===editKind&&cur.name===n)history.back();else render()};
 
 /* ---------- 记一笔（可多选商品，每个商品单独的送达状态） ---------- */
-function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter){
- const c=$(boxId);c.textContent="";
+function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter,lab,rawDel){
+ const c=typeof boxId==="string"?$(boxId):boxId;c.textContent="";
  const L=filter?list.filter(n=>n.toLowerCase().includes(filter)):list;
- L.forEach(n=>{const b=mk("button",isSel(n)?"on":"",n);b.onclick=()=>pick(n,false);
-  let tm;const del=()=>{if(confirm(t("从列表删除「{n}」？\n已有记录不受影响。",{n})))remove(n)};
+ L.forEach(n=>{const b=mk("button",isSel(n)?"on":"",lab?lab(n):n);b.onclick=()=>pick(n,false);
+  let tm;const del=()=>{if(rawDel)remove(n);else if(confirm(t("从列表删除「{n}」？\n已有记录不受影响。",{n})))remove(n)};
   b.addEventListener("touchstart",()=>{tm=setTimeout(del,700)},{passive:true});
   ["touchend","touchmove","touchcancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm),{passive:true}));
   b.oncontextmenu=e=>{e.preventDefault();del()};c.append(b)});
@@ -584,13 +636,18 @@ function drawLines(){const box=$("lines");box.textContent="";
     if(v){if(!units.includes(v)){units.push(v);saveLists()}l.unit=v}drawLines();return}
    l.unit=us.value;upd()};
   r.append(qi,us);row.append(h,r,st);box.append(row);upd()})}
+let dpay={paid:false,method:""};
+function updPayBox(){const party=cur.kind!=="in"||!!$("dsup").value;$("paybox").hidden=!party;if(party)payWidget($("pay-w"),dpay);else{dpay.paid=false;dpay.method=""}}
+$("dsup").onchange=updPayBox;
 function openDlg(g){editGroup=g||null;removedIds=[];
+ {const m=g?payOf(g):"";dpay={paid:!!m,method:m}}
  lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,dq:dq(r)})):[];
  const title=cur.kind==="in"?t("进货入库"):cur.kind==="s"?t("{c} · 进货",{c:cur.name}):t("{c} · 出货",{c:cur.name});
  $("supbox").hidden=cur.kind!=="in";
  if(cur.kind==="in"){const sel=$("dsup");sel.textContent="";const o0=document.createElement("option");o0.value="";o0.textContent=t("无供应商");sel.append(o0);
   const names=sups.map(x=>x.name);if(g&&g.cust&&!names.includes(g.cust))names.push(g.cust);
   [...names].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=g?g.cust:""}
+ updPayBox();
  $("dt").textContent=g?t("{t}（修改）",{t:title}):title;
  $("date").value=g?g.date:today();$("note").value=g?(g.recs.find(r=>r.note)||{note:""}).note:"";
  $("del").hidden=!g;$("ifilter").value="";$("warn").hidden=true;
@@ -600,18 +657,53 @@ function warn(x){const w=$("warn");w.textContent=x;w.hidden=false;w.scrollIntoVi
 $("save").onclick=()=>{
  if(!lines.length){warn(t("请先点选商品"));return}
  for(const l of lines){if(!(parseFloat(l.qty)>0)){warn(t("请填写「{i}」的数量",{i:l.item}));return}if(!l.unit){warn(t("请选择「{i}」的单位",{i:l.item}));return}}
- const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=cur.kind==="in"?$("dsup").value:cur.name;
+ const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=cur.kind==="in"?$("dsup").value:cur.name,party=cur.kind!=="in"||!!cu;
+ if(party&&dpay.paid&&!dpay.method){warn(t("请选择支付方式"));return}
+ const payV=party&&dpay.paid?dpay.method:"";
  const prefix=editGroup?Math.floor(editGroup.recs[0].id/1000):now;
  const used=new Set(data.map(r=>r.id));let sfx=0;
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
  removedIds.forEach(id=>{tomb=tomb.filter(z=>z.id!==id);tomb.push({id,updated_at:now})});
  data=data.filter(r=>!removedIds.includes(r.id));
- lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?stOf(Math.min(l.dq||0,rnd(parseFloat(l.qty))),rnd(parseFloat(l.qty))):""};
+ lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?stOf(Math.min(l.dq||0,rnd(parseFloat(l.qty))),rnd(parseFloat(l.qty))):"",pay:payV};
   if(l.id)data=data.map(r=>r.id===l.id?rec:r);else data.push(rec);lastUnit=l.unit});
  saveT();persist();ym=date.slice(0,7);$("dlg").close();render()};
 $("del").onclick=()=>{if(!confirm(t("删除这一整笔记录？")))return;const now=Date.now();
  editGroup.recs.forEach(r=>{tomb=tomb.filter(z=>z.id!==r.id);tomb.push({id:r.id,updated_at:now})});
  saveT();const ids=editGroup.recs.map(r=>r.id);data=data.filter(r=>!ids.includes(r.id));persist();$("dlg").close();render()};
+
+/* ---------- 支付 ---------- */
+const PRESET={cash:"现金",transfer:"转账"};
+const payLabel=c=>PRESET[c]?t(PRESET[c]):c;
+const payLabelX=(c,l)=>PRESET[c]?tr(l,PRESET[c]):c;
+const payCode=v=>{v=String(v||"").trim();if(!v)return"";const l=v.toLowerCase();
+ if(["现金","bar","cash"].includes(l))return"cash";if(["转账","überweisung","ueberweisung","transfer"].includes(l))return"transfer";return v.slice(0,30)};
+const payOf=g=>{const r0=g.recs.find(r=>r.pay);return r0?r0.pay:""};
+function removePay(code,after){
+ const n=data.filter(r=>r.pay===code).length;
+ if(n&&!confirm(t("「{p}」已被 {n} 条记录使用。\n删除后这些记录仍保留该支付方式，只是选择列表里不再显示。\n仍要删除吗？",{p:payLabel(code),n})))return;
+ pays=pays.filter(x=>x!==code);saveLists();after()}
+function payWidget(box,st){
+ box.textContent="";
+ const sg=mk("div","sg");
+ [[false,t("未支付")],[true,t("已支付")]].forEach(([v,lb])=>{const b=mk("button",st.paid===v?"on":"",lb);
+  b.onclick=()=>{st.paid=v;if(!v)st.method="";payWidget(box,st)};sg.append(b)});
+ box.append(sg);
+ if(st.paid){const cb=mk("div","cats");cb.style.marginTop="8px";box.append(cb);
+  const L=[...pays];if(st.method&&!L.includes(st.method))L.push(st.method);
+  chips(cb,L,n=>n===st.method,(n,isNew)=>{if(isNew){const c=payCode(n);if(!c)return;if(!pays.includes(c)){pays.push(c);saveLists()}n=c}st.method=n;payWidget(box,st)},
+   n=>removePay(n,()=>{if(st.method===n)st.method="";payWidget(box,st)}),t("+ 新增支付方式"),t("新支付方式名称"),20,"",payLabel,true);
+  box.append(mk("div","hint",t("长按支付方式可删除")))}}
+let pyGroup=null,pyState=null;
+function openPay(g){pyGroup=g;const m=payOf(g);pyState={paid:!!m,method:m};$("py-warn").hidden=true;payWidget($("py-box"),pyState);$("pydlg").showModal()}
+$("py-cancel").onclick=()=>$("pydlg").close();
+$("py-ok").onclick=()=>{if(pyState.paid&&!pyState.method){$("py-warn").textContent=t("请选择支付方式");$("py-warn").hidden=false;return}
+ const now=Date.now(),v=pyState.paid?pyState.method:"";pyGroup.recs.forEach(r=>{r.pay=v;r.updated_at=now});persist();$("pydlg").close();renderPage()};
+function drawPm(){const b=$("pm-list");b.textContent="";
+ pays.forEach(c=>{const x=mk("button","",payLabel(c)+"  ✕");x.onclick=()=>removePay(c,drawPm);b.append(x)});
+ if(!pays.length)b.append(mk("div","hint",t("还没有支付方式")))}
+$("pm-btn").onclick=()=>{drawPm();$("pmdlg").showModal()};$("pm-close").onclick=()=>$("pmdlg").close();
+$("pm-add").onclick=()=>{const c=payCode($("pm-in").value);if(!c)return;if(!pays.includes(c)){pays.push(c);saveLists()}$("pm-in").value="";drawPm()};
 
 /* ---------- 单位管理 ---------- */
 function drawUm(){const b=$("um-list");b.textContent="";
@@ -620,13 +712,40 @@ function drawUm(){const b=$("um-list");b.textContent="";
 $("um-btn").onclick=()=>{drawUm();$("umdlg").showModal()};$("um-close").onclick=()=>$("umdlg").close();
 $("um-add").onclick=()=>{const v=$("um-in").value.trim().slice(0,6);if(!v)return;if(!units.includes(v)){units.push(v);saveLists()}$("um-in").value="";drawUm()};
 
+/* ---------- 修改库存（期初库存） ---------- */
+let adjTarget=null;
+function aw(x){$("aj-warn").textContent=x;$("aj-warn").hidden=false}
+function openAdj(o){adjTarget=o||null;$("aj-warn").hidden=true;
+ const sel=$("aj-unit");sel.textContent="";const us=[...units];if(o&&!us.includes(o.unit))us.push(o.unit);
+ us.forEach(u=>{const op=document.createElement("option");op.value=u;op.textContent=u;sel.append(op)});
+ if(o){$("aj-title").textContent=o.item;$("aj-itembox").hidden=true;sel.value=o.unit;sel.disabled=true;
+  $("aj-info").textContent=t("系统计算：进货 {a} − 出货 {b}，期初 {o}",{a:fq(o.in),b:fq(o.out),o:fq(o.open)});$("aj-qty").value=o.stock}
+ else{$("aj-title").textContent=t("添加库存");$("aj-itembox").hidden=false;$("aj-item").value="";sel.disabled=false;
+  $("aj-info").textContent=t("用于录入使用本 App 之前已有的库存");$("aj-qty").value="";
+  const dl=$("aj-items");dl.textContent="";items.forEach(n=>{const op=document.createElement("option");op.value=n;dl.append(op)})}
+ $("adjdlg").showModal()}
+function pickAdjUnit(x){ /* 同一商品有多个单位：让用户选一个 */
+ const names=x.units.map((u,i)=>(i+1)+" "+u.unit+" ("+fq(u.stock)+")").join("\n");
+ const k=parseInt(prompt(x.item+"\n"+names+"\n\n"+t("输入序号选择要修改的单位"),"1"));
+ if(k>=1&&k<=x.units.length)openAdj(x.units[k-1])}
+$("adds").onclick=()=>openAdj(null);$("aj-cancel").onclick=()=>$("adjdlg").close();
+$("aj-ok").onclick=()=>{
+ const item=adjTarget?adjTarget.item:$("aj-item").value.trim().slice(0,60),unit=$("aj-unit").value,q=parseFloat($("aj-qty").value);
+ if(!item){aw(t("请填写商品名称"));return}
+ if(!unit){aw(t("请选择单位"));return}
+ if(!(q>=0)){aw(t("请填写库存数量"));return}
+ const key=item+"\u0001"+unit,now=stockOf(item,unit),nv=rnd((opening[key]||0)+q-now);
+ if(nv===0)delete opening[key];else opening[key]=nv;
+ if(!items.includes(item))items.push(item);
+ saveLists();$("adjdlg").close();render()};
+
 /* ---------- 部分送达 ---------- */
 let ddCb=null,ddQ=0,ddD=0;
 function openDelivered(item,qty,unit,cur,cb){
  ddCb=cb;ddQ=qty;ddD=cur;const rem=rnd(qty-cur);
  $("dd-title").textContent=item;
  $("dd-info").textContent=t("订 {q} {u} · 已送 {d} · 还差 {r}",{q:fq(qty),u:unit,d:fq(cur),r:fq(rem)});
- $("dd-in").hidden=rem<=0;$("dd-all").hidden=rem<=0;$("dd-reset").hidden=cur<=0;$("dd-close-row").hidden=rem>0;
+ $("dd-in").hidden=rem<=0;$("dd-actrow").hidden=rem<=0;$("dd-all").hidden=rem<=0;$("dd-reset").hidden=cur<=0;$("dd-close-row").hidden=rem>0;
  $("dd-qty").value=rem>0?rem:"";$("dd-warn").hidden=true;$("ddlg").showModal();if(rem>0)$("dd-qty").select()}
 const ddDone=nd=>{$("ddlg").close();if(ddCb)ddCb(nd)};
 $("dd-cancel").onclick=()=>$("ddlg").close();$("dd-close").onclick=()=>$("ddlg").close();
@@ -693,6 +812,7 @@ function drawPages(m,xl){
   cx.font="12px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(fit(r[0],290),M+6,y+RH/2);
   cx.textAlign="right";cx.fillText(r[1],M+420,y+RH/2);y+=RH});
  y+=6;if(room())newPage();cx.font="12px "+PFONT;cx.fillStyle="#555";cx.textAlign="left";cx.fillText(m.summary,M+6,y+RH/2);
+ if(m.summary2){y+=RH;if(room())newPage();cx.fillText(m.summary2,M+6,y+RH/2)}
  pages.forEach((c,i)=>{const g=c.getContext("2d");g.font="10px "+PFONT;g.fillStyle="#999";g.textAlign="center";g.textBaseline="middle";
   g.fillText(E("第 {i} / {n} 页　·　生成于 {d}",{i:i+1,n:pages.length,d:fmtDate(today(),xl)}),PW/2,PH-24)});
  return pages}
@@ -720,28 +840,35 @@ function exportDelivery(month,name,fmt,xl){
   .sort((a,b)=>a.date.localeCompare(b.date)||a.cust.localeCompare(b.cust)||a.id-b.id);
  if(!L.length){alert(t("{m} 没有送货记录",{m:fmtMonth(month,LANG)}));return}
  const st=r=>{const d=dq(r),k=pillOf(d,r.qty);return k==="all"?E("已送达"):k==="part"?E("部分 {d}/{q}",{d:fnum(d,xl),q:fnum(r.qty,xl)}):E("未送达")};
+ const payMap=new Map();const gs=groups(L);gs.forEach(g=>{const m=payOf(g);g.recs.forEach(r=>payMap.set(r.id,m))});
+ const payCsv=r=>{const m=payMap.get(r.id);return m?E("已支付 · {m}",{m:payLabelX(m,xl)}):E("未支付")};
+ const payPdf=r=>{const m=payMap.get(r.id);return m?{t:payLabelX(m,xl),c:"#1f7a4d"}:{t:E("未付"),c:"#c0452f"}};
  const t2=new Map();L.forEach(r=>{const k=r.item+"\u0001"+r.unit;const o=t2.get(k)||{q:0,d:0};o.q+=r.qty;o.d+=dq(r);t2.set(k,o)});
  const tot=[...t2.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>{const [i,u]=k.split("\u0001");return[i,rnd(o.q),u,rnd(o.d)]});
  let done=0,part=0,todo=0;L.forEach(r=>{const k=pillOf(dq(r),r.qty);if(k==="all")done++;else if(k==="part")part++;else todo++});
+ const paidN=gs.filter(g=>payOf(g)).length,unpaidN=gs.length-paidN;
  const base=(de?"Lieferuebersicht":"送货明细")+"-"+month+"-"+(name||(de?"AlleKunden":"全部顾客"));
  const c=name?(custs.find(x=>x.name===name)||{}):null;
  const mLabel=fmtMonth(month,xl);
  if(fmt==="csv"){
   const rows=[];
   if(name)rows.push([E("顾客"),name],[E("电话"),c.phone||""],[E("地址"),c.addr||""],[E("月份"),mLabel],[]);else rows.push([E("月份"),mLabel],[E("顾客"),E("全部顾客")],[]);
-  rows.push([E("日期"),E("顾客"),E("商品名称"),E("数量"),E("已送数量"),E("单位"),E("状态"),E("备注")]);
-  L.forEach(r=>rows.push([fmtDate(r.date,xl),r.cust,r.item,r.qty,rnd(dq(r)),r.unit,st(r),r.note||""]));
-  rows.push([],[E("合计")]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[3],x[2],"",""]));
+  rows.push([E("日期"),E("顾客"),E("商品名称"),E("数量"),E("已送数量"),E("单位"),E("状态"),E("支付"),E("备注")]);
+  L.forEach(r=>rows.push([fmtDate(r.date,xl),r.cust,r.item,r.qty,rnd(dq(r)),r.unit,st(r),payCsv(r),r.note||""]));
+  rows.push([],[E("合计")]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[3],x[2],"","",""]));
   rows.push([],[E("已送达"),done]);if(part)rows.push([E("部分送达"),part]);rows.push([E("未送达"),todo]);
+  rows.push([],[E("已支付"),paidN],[E("未支付"),unpaidN]);
   shareFile(base+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8");return}
  const colr=r=>{const k=pillOf(dq(r),r.qty);return k==="all"?"#1f7a4d":k==="part"?"#b8741a":"#c0452f"};
+ const qu=r=>fnum(r.qty,xl)+" "+r.unit;
  const m={title:E("Lofla 送货明细"),
   meta:(name?[E("顾客：")+name+(c.phone?"　　"+E("电话：")+c.phone:""),c.addr?E("地址：")+c.addr:null,E("月份：")+mLabel]:[E("月份：")+mLabel,E("顾客：")+E("全部顾客")]).filter(Boolean),
-  cols:name?[{h:E("日期"),w:74},{h:E("商品名称"),w:142},{h:E("数量"),w:52,align:"r"},{h:E("单位"),w:52},{h:E("状态"),w:90},{h:E("备注"),w:105}]
-   :[{h:E("日期"),w:70},{h:E("顾客"),w:74},{h:E("商品名称"),w:108},{h:E("数量"),w:46,align:"r"},{h:E("单位"),w:46},{h:E("状态"),w:86},{h:E("备注"),w:85}],
-  rows:L.map(r=>name?[fmtDate(r.date,xl),r.item,fnum(r.qty,xl),r.unit,{t:st(r),c:colr(r)},r.note||""]:[fmtDate(r.date,xl),r.cust,r.item,fnum(r.qty,xl),r.unit,{t:st(r),c:colr(r)},r.note||""]),
+  cols:name?[{h:E("日期"),w:70},{h:E("商品名称"),w:130},{h:E("数量"),w:70,align:"r"},{h:E("状态"),w:80},{h:E("支付"),w:80},{h:E("备注"),w:85}]
+   :[{h:E("日期"),w:64},{h:E("顾客"),w:70},{h:E("商品名称"),w:100},{h:E("数量"),w:62,align:"r"},{h:E("状态"),w:72},{h:E("支付"),w:72},{h:E("备注"),w:75}],
+  rows:L.map(r=>name?[fmtDate(r.date,xl),r.item,qu(r),{t:st(r),c:colr(r)},payPdf(r),r.note||""]:[fmtDate(r.date,xl),r.cust,r.item,qu(r),{t:st(r),c:colr(r)},payPdf(r),r.note||""]),
   totals:tot.map(x=>[x[0],fnum(x[1],xl)+" "+x[2]+(x[3]<x[1]-1e-9?E("（已送 {d}）",{d:fnum(x[3],xl)}):"")]),
-  summary:part?E("共 {n} 项：已送达 {a} 项，部分送达 {p} 项，未送达 {b} 项",{n:L.length,a:done,p:part,b:todo}):E("共 {n} 项：已送达 {a} 项，未送达 {b} 项",{n:L.length,a:done,b:todo})};
+  summary:part?E("共 {n} 项：已送达 {a} 项，部分送达 {p} 项，未送达 {b} 项",{n:L.length,a:done,p:part,b:todo}):E("共 {n} 项：已送达 {a} 项，未送达 {b} 项",{n:L.length,a:done,b:todo}),
+  summary2:E("{n} 笔记录：{a} 笔已支付，{b} 笔未支付",{n:gs.length,a:paidN,b:unpaidN})};
  try{shareFile(base+".pdf",makePDF(m,xl),"application/pdf")}catch(e){alert(t("生成 PDF 失败：{e}",{e}))}}
 function openExport(month,cust){
  const ms=[...new Set(data.filter(r=>r.type==="out").map(r=>r.date.slice(0,7)).concat([today().slice(0,7)]))];
@@ -759,8 +886,8 @@ $("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$(
 $("exp-csv").onclick=()=>{if(!data.length){alert(t("还没有数据可导出"));return}
  const xl=LS.get("stock_xlang","de")==="zh"?"zh":"de",de=xl==="de",E=(k,v)=>tr(xl,k,v);
  const ty=r=>r.type==="in"?(de?"Wareneingang":"进货"):(de?"Warenausgang":"出货");
- const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
-  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):""]));
+ const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态"),E("支付")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):"",r.pay?payLabelX(r.pay,xl):""]));
  shareFile((de?"lofla-Lagerbuch-":"lofla库存本-")+today()+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8")};
 function parseCSV(text,sep){const out=[];let row=[],f="",inq=false;for(let i=0;i<text.length;i++){const c=text[i];
  if(inq){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
@@ -776,7 +903,7 @@ $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
  if(!confirm(t("导入 {n} 条记录并与现有数据合并？",{n:rows.length})))return;
  rows.forEach(({x,d,n})=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=(x[1]==="进货"||x[1]==="Wareneingang")?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
-  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):""})});
+  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):"",pay:payCode(x[8])})});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
@@ -871,22 +998,23 @@ function updateSyncUI(){
  $("a-out").hidden=!!S.token;$("a-in").hidden=!S.token;
  $("a-who").textContent=S.email||"";$("a-state").textContent=syncMsg?t(syncMsg):(S.lastSync?t("上次同步 {t}",{t:new Date(S.lastSync).toLocaleString(LANG==="de"?"de-DE":"zh-CN")}):t("尚未同步"))}
 function scheduleSync(){if(!S.token)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(),1500)}
-const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",status:stSan(r.status),updated_at:r.updated_at});
+const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",status:stSan(r.status),pay:r.pay||"",updated_at:r.updated_at});
 function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r.id),r]));const tm=new Map(tomb.map(z=>[String(z.id),z.updated_at]));
  list.forEach(w=>{const k=String(w.id),l=m.get(k);
   if(w.deleted){if(l&&(l.updated_at||0)<=w.updated_at){m.delete(k);pulled.add(k);ch=true}return}
   if(tm.has(k)&&tm.get(k)>=w.updated_at)return;
-  if(!l||(l.updated_at||0)<w.updated_at){m.set(k,{id:Number(w.id),type:w.type,qty:w.qty,unit:w.unit,item:w.item,cust:w.cust||"",date:w.date,note:w.note||"",status:stSan(w.status),updated_at:w.updated_at});pulled.add(k);ch=true}});
+  if(!l||(l.updated_at||0)<w.updated_at){m.set(k,{id:Number(w.id),type:w.type,qty:w.qty,unit:w.unit,item:w.item,cust:w.cust||"",date:w.date,note:w.note||"",status:stSan(w.status),pay:w.pay||"",updated_at:w.updated_at});pulled.add(k);ch=true}});
  if(ch){data=[...m.values()];persistRaw()}return ch}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
- const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups);
+ const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open;
  if(first){const u=(a,b)=>[...new Set(a.concat(b))];units=u(units,ru);items=u(items,ri);
   const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));
-  const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));S.setAt=Date.now()}
- else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
+  const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));
+  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);S.setAt=Date.now()}
+ else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
  else return;
- LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups)}
+ LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening)}
 async function doSync(manual){
  if(!S.token||syncing)return;syncing=true;syncMsg="同步中…";updateSyncUI();
  try{
@@ -903,7 +1031,7 @@ async function doSync(manual){
   const tsent=tomb.slice();
   const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
-  const setObj=setDirty?{data:{units,items,custs,sups},updated_at:S.setAt}:null;
+  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
    const chunk=out.slice(i*100,i*100+100);
    if(!chunk.length&&!(i===0&&setObj))break;
@@ -950,7 +1078,8 @@ if(!(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App))$("upd-btn").hi
  document.addEventListener("cancel",()=>setTimeout(check,0),true);
  document.addEventListener("touchmove",e=>{if(!document.querySelector("dialog[open]"))return;
   const inside=e.target&&e.target.closest&&e.target.closest("dialog");
-  if(!inside||inside.scrollHeight<=inside.clientHeight+1)e.preventDefault()},{passive:false})})();
+  const sc=inside&&(e.target.closest(".dbody")||inside);
+  if(!inside||sc.scrollHeight<=sc.clientHeight+1)e.preventDefault()},{passive:false})})();
 $("menu-btn").onclick=()=>$("mdlg").showModal();
 $("m-close").onclick=()=>$("mdlg").close();
 document.querySelectorAll("#mdlg .mi").forEach(b=>b.addEventListener("click",()=>$("mdlg").close()));
