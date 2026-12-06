@@ -55,6 +55,9 @@ dialog.fx[open]{display:flex;flex-direction:column}
 dialog.fx .dbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 18px 10px}
 dialog.fx .dfoot{flex:none;padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card)}
 .dfoot .act{margin-top:0}
+.gbox .item{transition:transform .15s ease}
+.gbox .item.dragging{transition:none;position:relative;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:.96}
+.grphead{font-size:13px;color:var(--mute);margin:16px 4px 6px;display:flex;justify-content:space-between;font-weight:700}
 dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,520px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
@@ -90,7 +93,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
  </div>
  <div id="sview" hidden>
   <button class="btn-add" id="adds">+ 添加库存</button>
-  <div class="hint" style="margin:0 2px 8px">点一行可以修改库存数量（用于录入初始库存）</div>
+  <div class="hint" style="margin:0 2px 8px">点一行修改商品信息和库存数量（可用来录入初始库存）；长按并拖动可调整顺序</div>
   <div class="sum"><div style="font-size:13px;opacity:.85">当前库存</div><div class="bal" id="sbal"></div><div class="row" id="sinfo"></div></div>
   <div id="slist"></div>
  </div>
@@ -158,10 +161,11 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 
 <dialog id="adjdlg" class="fx"><div class="dbody">
 <div id="aj-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
-<div id="aj-info" class="hint" style="margin:0 0 6px"></div>
-<div id="aj-itembox"><label>商品名称</label><input id="aj-item" type="text" list="aj-items" maxlength="60"><datalist id="aj-items"></datalist></div>
-<label>单位</label><select id="aj-unit"></select>
-<label>库存数量</label><input id="aj-qty" type="number" inputmode="decimal" step="any">
+<label>商品名称</label><input id="aj-item" type="text" list="aj-items" maxlength="60"><datalist id="aj-items"></datalist>
+<label>供应商（分组）</label><select id="aj-sup"></select>
+<label>备注</label><input id="aj-note" type="text" maxlength="200" placeholder="选填">
+<label>库存数量</label>
+<div id="aj-rows"></div>
 <div class="hint">这里填写的是现在仓库里实际有多少。App 会自动补上之前没有记录的部分（期初库存）。</div>
 <div id="aj-warn" class="warn" hidden></div>
 </div><div class="dfoot"><div class="act"><button id="aj-cancel">取消</button><button class="ok" id="aj-ok">保存</button></div></div>
@@ -277,13 +281,13 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","支付":"Zahlung","未支付":"Nicht bezahlt","已支付":"Bezahlt","已支付 · {m}":"Bezahlt · {m}","未付":"Unbezahlt","现金":"Bar","转账":"Überweisung",
+"备注":"Bemerkung","商品信息":"Artikeldaten","供应商（分组）":"Lieferant (Gruppe)","自动（按最近进货的供应商）":"Automatisch (nach letztem Wareneingang)","已有同名商品":"Artikel mit diesem Namen existiert bereits","支付":"Zahlung","未支付":"Nicht bezahlt","已支付":"Bezahlt","已支付 · {m}":"Bezahlt · {m}","未付":"Unbezahlt","现金":"Bar","转账":"Überweisung",
 "+ 新增支付方式":"+ Zahlungsart","新支付方式名称":"Name der neuen Zahlungsart","长按支付方式可删除":"Zahlungsart lang drücken zum Löschen","请选择支付方式":"Bitte Zahlungsart wählen",
 "「{p}」已被 {n} 条记录使用。\n删除后这些记录仍保留该支付方式，只是选择列表里不再显示。\n仍要删除吗？":"„{p}“ wird in {n} Einträgen verwendet.\nDiese Einträge behalten die Zahlungsart, sie erscheint nur nicht mehr in der Auswahl.\nTrotzdem löschen?",
 "支付方式管理":"Zahlungsarten verwalten","点支付方式即可删除，已有记录使用时会先提示。":"Zahlungsart antippen zum Löschen. Bei Verwendung erscheint zuvor eine Warnung.","添加支付方式":"Zahlungsart hinzufügen",
 "如 现金、转账、支票":"z. B. Bar, Überweisung, Scheck","还没有支付方式":"Noch keine Zahlungsarten","{a} 笔已支付 · {b} 笔未支付":"{a} bezahlt · {b} unbezahlt",
 "{n} 笔记录：{a} 笔已支付，{b} 笔未支付":"{n} Buchungen: {a} bezahlt, {b} unbezahlt","每条商品都带送达状态，每笔都带支付状态，末尾有当月各商品合计。":"Jeder Artikel mit Lieferstatus, jede Buchung mit Zahlungsstatus, am Ende die Summen pro Artikel.",
-"+ 添加库存":"+ Bestand hinzufügen","点一行可以修改库存数量（用于录入初始库存）":"Zeile antippen, um den Bestand zu ändern (z. B. Anfangsbestand)","添加库存":"Bestand hinzufügen","库存数量":"Bestandsmenge",
+"+ 添加库存":"+ Bestand hinzufügen","点一行修改商品信息和库存数量（可用来录入初始库存）；长按并拖动可调整顺序":"Zeile antippen für Artikeldaten und Bestand (z. B. Anfangsbestand); lang drücken und ziehen zum Sortieren","添加库存":"Bestand hinzufügen","库存数量":"Bestandsmenge",
 "这里填写的是现在仓库里实际有多少。App 会自动补上之前没有记录的部分（期初库存）。":"Hier die tatsächlich vorhandene Menge eintragen. Die App ergänzt den bisher nicht erfassten Teil automatisch (Anfangsbestand).",
 "用于录入使用本 App 之前已有的库存":"Zum Erfassen des Bestands vor Nutzung dieser App","系统计算：进货 {a} − 出货 {b}，期初 {o}":"Berechnet: Eingang {a} − Ausgang {b}, Anfangsbestand {o}",
 "期初 {o}":"Anfangsbestand {o}","请填写商品名称":"Bitte Artikelnamen eingeben","请选择单位":"Bitte Einheit wählen","请填写库存数量":"Bitte Bestandsmenge eingeben","输入序号选择要修改的单位":"Nummer der Einheit eingeben","供应商":"Lieferanten","搜索供应商":"Lieferanten suchen","+ 新增供应商":"+ Neuer Lieferant",
@@ -377,7 +381,10 @@ let items=okA(LS.get("stock_items",[]),200,60),custs=normC(LS.get("stock_custs",
 let pays=LS.get("stock_pays",null);pays=Array.isArray(pays)?okA(pays,30,30):["cash","transfer"];
 const normOpen=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=Number(o[k]);if(k.includes("\u0001")&&isFinite(v)&&v!==0)m[k.slice(0,130)]=Math.round(v*1000)/1000});return m};
 let opening=normOpen(LS.get("stock_open",{}));
-const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);S.setAt=Date.now();saveS();scheduleSync()};
+const normMeta=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=o[k]||{};const note=String(v.note||"").slice(0,200),sup=String(v.sup||"").slice(0,40);if(k&&(note||sup))m[k.slice(0,60)]={note,sup}});return m};
+let itemMeta=normMeta(LS.get("stock_imeta",{}));
+let itemOrder=okA(LS.get("stock_iorder",[]),500,60);
+const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
 let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
@@ -459,20 +466,63 @@ function renderSups(){
   else ne.textContent=t("点击查看进货记录");
   b.querySelector(".amt").textContent=ld[c.name]?t("上次 {d}",{d:fmtDay(ld[c.name],LANG)}):"";
   press(b,()=>openPage({kind:"s",name:c.name}),()=>openCDlg(c,"s"));el.append(b)})}
+let stockGroups=[];
 function renderStock(){
- const G=stockByItem();const low=G.filter(x=>x.units.some(u=>u.stock<0)).length;
- $("sbal").textContent=t("{n} 种商品",{n:G.length});
+ const G0=stockByItem();const low=G0.filter(x=>x.units.some(u=>u.stock<0)).length;
+ $("sbal").textContent=t("{n} 种商品",{n:G0.length});
  $("sinfo").textContent=low?t("库存为负：{n} 种（出货多于进货）",{n:low}):t("进货和出货自动计算");
  const el=$("slist");el.textContent="";
- if(!G.length){el.innerHTML='<div class="empty">'+t("还没有库存<br>在「进货入库」里先记一笔进货")+'</div>';return}
- G.forEach(x=>{const b=mk("div","item");
-  b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
-  b.querySelector(".c div").textContent=x.item;
-  b.querySelector(".n").textContent=t("进货 {a} · 出货 {b}",{a:x.units.map(u=>fq(u.in)+u.unit).join(", "),b:x.units.map(u=>fq(u.out)+u.unit).join(", ")})+(x.units.some(u=>u.open)?" · "+t("期初 {o}",{o:x.units.filter(u=>u.open).map(u=>fq(u.open)+u.unit).join(", ")}):"");
-  b.onclick=()=>{if(x.units.length===1)openAdj(x.units[0]);else pickAdjUnit(x)};
-  const a=b.querySelector(".amt");a.textContent=stockText(x);
-  const neg=x.units.some(u=>u.stock<0),zero=x.units.every(u=>u.stock===0);
-  a.className="amt "+(neg?"out":zero?"zero":"in");el.append(b)})}
+ if(!G0.length){el.innerHTML='<div class="empty">'+t("还没有库存<br>在「进货入库」里先记一笔进货")+'</div>';return}
+ const lastSup={};[...data].filter(r=>r.type==="in"&&r.cust).sort(byNew).forEach(r=>{if(!(r.item in lastSup))lastSup[r.item]=r.cust});
+ const eff=n=>{const m=itemMeta[n];if(m&&m.sup==="-")return"";if(m&&m.sup)return m.sup;return lastSup[n]||""};
+ const ord=new Map(itemOrder.map((n,i)=>[n,i])),rank=new Map(G0.map((x,i)=>[x.item,i]));
+ const cmp=(a,b)=>(ord.has(a.item)?ord.get(a.item):1e6)-(ord.has(b.item)?ord.get(b.item):1e6)||rank.get(a.item)-rank.get(b.item);
+ const gm=new Map();G0.forEach(x=>{const k=eff(x.item);if(!gm.has(k))gm.set(k,[]);gm.get(k).push(x)});
+ const keys=[...gm.keys()].sort((a,b)=>(a===""?1:0)-(b===""?1:0)||a.localeCompare(b));
+ const heads=keys.some(k=>k!=="");
+ stockGroups=keys.map(k=>({key:k,names:gm.get(k).sort(cmp).map(x=>x.item)}));
+ stockGroups.forEach((g,gi)=>{
+  if(heads){const h=mk("div","grphead");h.append(mk("span","",g.key?"🚚 "+g.key:t("无供应商")),mk("span","",t("{n} 种商品",{n:g.names.length})));el.append(h)}
+  const box=mk("div","gbox");el.append(box);
+  g.names.forEach(n=>{const x=G0.find(y=>y.item===n);box.append(stockRow(x,box,gi))})})}
+function stockRow(x,box,gi){const b=mk("div","item");b.dataset.item=x.item;
+ b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
+ b.querySelector(".c div").textContent=x.item;
+ const m=itemMeta[x.item];
+ b.querySelector(".n").textContent=t("进货 {a} · 出货 {b}",{a:x.units.map(u=>fq(u.in)+u.unit).join(", "),b:x.units.map(u=>fq(u.out)+u.unit).join(", ")})+(x.units.some(u=>u.open)?" · "+t("期初 {o}",{o:x.units.filter(u=>u.open).map(u=>fq(u.open)+u.unit).join(", ")}):"");
+ if(m&&m.note){const nn=mk("div","n","📝 "+m.note);nn.style.whiteSpace="normal";b.querySelector(".c").insertBefore(nn,b.querySelector(".c .n"))}
+ const a=b.querySelector(".amt");a.textContent=stockText(x);
+ const neg=x.units.some(u=>u.stock<0),zero=x.units.every(u=>u.stock===0);
+ a.className="amt "+(neg?"out":zero?"zero":"in");
+ dragSort(b,box,order=>{stockGroups[gi].names=order;itemOrder=stockGroups.flatMap(g=>g.names);saveLists()},()=>openAdj(x));
+ return b}
+/* 长按后拖动排序：被拖的行跟着手指，其它行让位；松手后才真正改顺序（只在同一供应商内） */
+function dragSort(row,box,onDone,onTap){
+ let tm=null,drag=false,moved=false,rows=[],i0=0,t0=0,startY=0,startScroll=0,lastY=0,shift=0,scroller=null,rects=[];
+ const doc=()=>window.scrollY||document.documentElement.scrollTop||0;
+ const begin=y=>{drag=true;moved=true;rows=[...box.children];i0=rows.indexOf(row);t0=i0;
+  rects=rows.map(r=>{const c=r.getBoundingClientRect();return{top:c.top+doc(),h:c.height}});
+  startY=y;lastY=y;startScroll=doc();shift=rects[i0].h+6;row.classList.add("dragging");if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}};
+ const place=()=>{const dy=lastY-startY+(doc()-startScroll);row.style.transform="translateY("+dy+"px)";
+  const c=rects[i0].top+rects[i0].h/2+dy;let k=0;rects.forEach((q,j)=>{if(j!==i0&&q.top+q.h/2<c)k++});t0=k;
+  rows.forEach((r,j)=>{if(j===i0)return;let sh=0;if(i0<t0&&j>i0&&j<=t0)sh=-shift;else if(i0>t0&&j>=t0&&j<i0)sh=shift;r.style.transform=sh?"translateY("+sh+"px)":""})};
+ const edge=()=>{clearInterval(scroller);const vh=window.innerHeight||800;
+  if(lastY<70||lastY>vh-70)scroller=setInterval(()=>{window.scrollBy(0,lastY<70?-12:12);place()},16)};
+ const move=y=>{lastY=y;place();edge()};
+ const end=()=>{clearTimeout(tm);if(!drag)return;drag=false;clearInterval(scroller);
+  rows.forEach(r=>{r.style.transform=""});row.classList.remove("dragging");
+  if(t0!==i0){const others=rows.filter(r=>r!==row);others.splice(t0,0,row);others.forEach(r=>box.append(r));onDone(others.map(r=>r.dataset.item))}
+  setTimeout(()=>{moved=false},0)};
+ const start=y=>{moved=false;clearTimeout(tm);tm=setTimeout(()=>begin(y),450)};
+ row.addEventListener("touchstart",e=>start(e.touches[0].clientY),{passive:true});
+ row.addEventListener("touchmove",e=>{if(!drag){clearTimeout(tm);return}if(e.cancelable)e.preventDefault();move(e.touches[0].clientY)},{passive:false});
+ row.addEventListener("touchend",end);row.addEventListener("touchcancel",end);
+ row.addEventListener("mousedown",e=>{if(e.button!==0)return;start(e.clientY);
+  const mv=ev=>{if(drag)move(ev.clientY);else if(Math.abs(ev.clientY-startY)>6)clearTimeout(tm)};
+  const up=()=>{document.removeEventListener("mousemove",mv);document.removeEventListener("mouseup",up);end()};
+  document.addEventListener("mousemove",mv);document.addEventListener("mouseup",up)});
+ row.addEventListener("contextmenu",e=>e.preventDefault());
+ row.addEventListener("click",()=>{if(moved)return;onTap()})}
 function render(){
  const s=tab==="s";
  $("hview").hidden=tab!=="h";$("pview").hidden=tab!=="p";$("sview").hidden=!s;$("q").style.visibility=s?"hidden":"visible";
@@ -712,31 +762,53 @@ function drawUm(){const b=$("um-list");b.textContent="";
 $("um-btn").onclick=()=>{drawUm();$("umdlg").showModal()};$("um-close").onclick=()=>$("umdlg").close();
 $("um-add").onclick=()=>{const v=$("um-in").value.trim().slice(0,6);if(!v)return;if(!units.includes(v)){units.push(v);saveLists()}$("um-in").value="";drawUm()};
 
-/* ---------- 修改库存（期初库存） ---------- */
-let adjTarget=null;
+/* ---------- 商品信息和库存（期初库存） ---------- */
+let adjTarget=null,adjRows=[];
 function aw(x){$("aj-warn").textContent=x;$("aj-warn").hidden=false}
-function openAdj(o){adjTarget=o||null;$("aj-warn").hidden=true;
- const sel=$("aj-unit");sel.textContent="";const us=[...units];if(o&&!us.includes(o.unit))us.push(o.unit);
- us.forEach(u=>{const op=document.createElement("option");op.value=u;op.textContent=u;sel.append(op)});
- if(o){$("aj-title").textContent=o.item;$("aj-itembox").hidden=true;sel.value=o.unit;sel.disabled=true;
-  $("aj-info").textContent=t("系统计算：进货 {a} − 出货 {b}，期初 {o}",{a:fq(o.in),b:fq(o.out),o:fq(o.open)});$("aj-qty").value=o.stock}
- else{$("aj-title").textContent=t("添加库存");$("aj-itembox").hidden=false;$("aj-item").value="";sel.disabled=false;
-  $("aj-info").textContent=t("用于录入使用本 App 之前已有的库存");$("aj-qty").value="";
-  const dl=$("aj-items");dl.textContent="";items.forEach(n=>{const op=document.createElement("option");op.value=n;dl.append(op)})}
+function openAdj(x){adjTarget=x||null;adjRows=[];$("aj-warn").hidden=true;
+ const name=x?x.item:"",m=itemMeta[name]||{};
+ $("aj-title").textContent=x?t("商品信息"):t("添加库存");
+ $("aj-item").value=name;$("aj-note").value=m.note||"";
+ const dl=$("aj-items");dl.textContent="";if(!x)items.forEach(n=>{const op=document.createElement("option");op.value=n;dl.append(op)});
+ const ss=$("aj-sup");ss.textContent="";
+ [["",t("自动（按最近进货的供应商）")],...sups.map(c=>[c.name,c.name]),["-",t("无供应商")]].forEach(([v,tx])=>{const o=document.createElement("option");o.value=v;o.textContent=tx;ss.append(o)});
+ ss.value=m.sup||"";
+ const box=$("aj-rows");box.textContent="";
+ if(x){x.units.forEach(u=>{const w=mk("div","");w.style.marginBottom="8px";
+   const lr=mk("div","lr");lr.style.display="flex";lr.style.gap="8px";lr.style.alignItems="center";
+   const lb=mk("div","",u.unit);lb.style.cssText="width:70px;font-weight:700;flex:none";
+   const inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";inp.step="any";inp.value=u.stock;
+   lr.append(lb,inp);
+   const hn=mk("div","hint",t("系统计算：进货 {a} − 出货 {b}，期初 {o}",{a:fq(u.in),b:fq(u.out),o:fq(u.open)}));
+   w.append(lr,hn);box.append(w);adjRows.push({unit:u.unit,inp})})}
+ else{const lr=mk("div","lr");lr.style.cssText="display:flex;gap:8px";
+  const us=document.createElement("select");us.style.width="40%";units.forEach(u=>{const o=document.createElement("option");o.value=u;o.textContent=u;us.append(o)});
+  const inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";inp.step="any";inp.placeholder=t("数量");
+  lr.append(us,inp);box.append(lr);adjRows.push({sel:us,inp})}
  $("adjdlg").showModal()}
-function pickAdjUnit(x){ /* 同一商品有多个单位：让用户选一个 */
- const names=x.units.map((u,i)=>(i+1)+" "+u.unit+" ("+fq(u.stock)+")").join("\n");
- const k=parseInt(prompt(x.item+"\n"+names+"\n\n"+t("输入序号选择要修改的单位"),"1"));
- if(k>=1&&k<=x.units.length)openAdj(x.units[k-1])}
 $("adds").onclick=()=>openAdj(null);$("aj-cancel").onclick=()=>$("adjdlg").close();
 $("aj-ok").onclick=()=>{
- const item=adjTarget?adjTarget.item:$("aj-item").value.trim().slice(0,60),unit=$("aj-unit").value,q=parseFloat($("aj-qty").value);
- if(!item){aw(t("请填写商品名称"));return}
- if(!unit){aw(t("请选择单位"));return}
- if(!(q>=0)){aw(t("请填写库存数量"));return}
- const key=item+"\u0001"+unit,now=stockOf(item,unit),nv=rnd((opening[key]||0)+q-now);
- if(nv===0)delete opening[key];else opening[key]=nv;
- if(!items.includes(item))items.push(item);
+ const old=adjTarget?adjTarget.item:null,name=$("aj-item").value.trim().slice(0,60);
+ if(!name){aw(t("请填写商品名称"));return}
+ const taken=n=>items.includes(n)||data.some(r=>r.item===n)||Object.keys(opening).some(k=>k.startsWith(n+"\u0001"));
+ if(old&&name!==old&&taken(name)){aw(t("已有同名商品"));return}
+ const vals=[];
+ for(const rw of adjRows){const unit=rw.sel?rw.sel.value:rw.unit,q=parseFloat(rw.inp.value);
+  if(rw.sel&&!unit){aw(t("请选择单位"));return}
+  if(rw.sel||rw.inp.value.trim()!==""){if(!(q>=0)){aw(t("请填写库存数量"));return}vals.push({unit,q})}}
+ const now=Date.now();
+ if(old&&name!==old){ /* 改名：所有记录、期初库存、资料、顺序一起改 */
+  data.forEach(r=>{if(r.item===old){r.item=name;r.updated_at=now}});
+  items=items.map(n=>n===old?name:n);
+  if(itemMeta[old]){itemMeta[name]=itemMeta[old];delete itemMeta[old]}
+  itemOrder=itemOrder.map(n=>n===old?name:n);
+  Object.keys(opening).forEach(k=>{if(k.startsWith(old+"\u0001")){opening[name+k.slice(old.length)]=opening[k];delete opening[k]}});
+  persistRaw()}
+ vals.forEach(({unit,q})=>{const key=name+"\u0001"+unit,cur=stockOf(name,unit),nv=rnd((opening[key]||0)+q-cur);
+  if(nv===0)delete opening[key];else opening[key]=nv});
+ const note=$("aj-note").value.trim().slice(0,200),sup=$("aj-sup").value;
+ if(note||sup)itemMeta[name]={note,sup};else delete itemMeta[name];
+ if(!items.includes(name))items.push(name);
  saveLists();$("adjdlg").close();render()};
 
 /* ---------- 部分送达 ---------- */
@@ -1007,14 +1079,14 @@ function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r
  if(ch){data=[...m.values()];persistRaw()}return ch}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
- const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open;
+ const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open,rm=normMeta(d.imeta),rord=okA(d.iorder,500,60),hasM=!!d.imeta,hasR=Array.isArray(d.iorder);
  if(first){const u=(a,b)=>[...new Set(a.concat(b))];units=u(units,ru);items=u(items,ri);
   const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));
   const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));
-  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);S.setAt=Date.now()}
- else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
+  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);itemMeta=Object.assign({},rm,itemMeta);itemOrder=[...new Set(itemOrder.concat(rord))];S.setAt=Date.now()}
+ else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;if(hasM)itemMeta=rm;if(hasR)itemOrder=rord;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
  else return;
- LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening)}
+ LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder)}
 async function doSync(manual){
  if(!S.token||syncing)return;syncing=true;syncMsg="同步中…";updateSyncUI();
  try{
@@ -1031,7 +1103,7 @@ async function doSync(manual){
   const tsent=tomb.slice();
   const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
-  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening},updated_at:S.setAt}:null;
+  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening,imeta:itemMeta,iorder:itemOrder},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
    const chunk=out.slice(i*100,i*100+100);
    if(!chunk.length&&!(i===0&&setObj))break;
