@@ -111,13 +111,18 @@ async function sync(req, env, uid) {
       stmts.push(env.DB.prepare(UPSERT).bind(uid, id, null, null, null, null, null, null, null, null, null, ut, 1, ts));
       continue;
     }
+    /* type: in / out（进出货）或 trip（行车记录：qty=公里，unit=公/私，item=路线，status=起点读数，pay=终点读数） */
+    const isTrip = r.type === "trip";
+    if (r.type !== "in" && r.type !== "out" && !isTrip) continue;
     const qty = Number(r.qty);
-    if (!(qty > 0 && qty < 1e12)) continue;
-    if (r.type !== "in" && r.type !== "out") continue;
+    if (!(qty < 1e12 && (isTrip ? qty >= 0 : qty > 0))) continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))) continue;
     const item = str(r.item, 60).trim(), unit = str(r.unit, 12).trim();
-    if (!item || !unit) continue;
-    stmts.push(env.DB.prepare(UPSERT).bind(uid, id, r.type, qty, unit, item, str(r.cust, 40), r.date, str(r.note, 200), r.status === "delivered" ? "delivered" : (/^\d{1,12}(\.\d{1,3})?$/.test(String(r.status)) ? String(r.status) : ""), str(r.pay, 30), ut, 0, ts));
+    if (!isTrip && (!item || !unit)) continue;
+    /* status：delivered / 已送数量，后面可带 @YYYY-MM-DDTHH:MM（送达时间）；行车记录里是起点读数 */
+    const st = /^(?:delivered|\d{1,12}(?:\.\d{1,3})?)(?:@\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/.test(String(r.status == null ? "" : r.status)) ? String(r.status) : "";
+    const pay = isTrip ? (/^\d{1,12}(\.\d{1,3})?$/.test(String(r.pay == null ? "" : r.pay)) ? String(r.pay) : "") : str(r.pay, 30);
+    stmts.push(env.DB.prepare(UPSERT).bind(uid, id, r.type, qty, unit, item, str(r.cust, 40), r.date, str(r.note, 200), st, pay, ut, 0, ts));
   }
   if (b.settings && typeof b.settings === "object") {
     const data = JSON.stringify(b.settings.data || {});

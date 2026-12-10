@@ -79,7 +79,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <body>
 <div id="home">
  <div style="display:flex;gap:10px;margin-bottom:12px"><input id="q" type="search" placeholder="搜索顾客" style="flex:1;min-width:0"><button id="menu-btn" class="mb" aria-label="菜单">☰<i id="menu-dot"></i></button></div>
- <div class="sg" id="tabs" style="margin-bottom:12px"><button data-v="h" class="on">首页</button><button data-v="p">供应商</button><button data-v="s">库存</button></div>
+ <div class="sg" id="tabs" style="margin-bottom:12px"><button data-v="h" class="on">首页</button><button data-v="p">供应商</button><button data-v="s">库存</button><button data-v="t">行车</button></div>
  <div id="hview">
   <div class="item" id="inbox" style="border-color:var(--acc)"><div class="c"><div style="font-weight:700">进货入库</div><div class="n" id="inbox-n"></div></div><div class="amt zero">›</div></div>
   <button class="btn-add" id="addc">+ 新增顾客</button>
@@ -90,6 +90,13 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
   <button class="btn-add" id="addp">+ 新增供应商</button>
   <div class="hint" style="margin:0 2px 8px">点供应商查看进货记录并记一笔，长按供应商修改信息</div>
   <div id="plist2"></div>
+ </div>
+ <div id="tview" hidden>
+  <button class="btn-add" id="addt">+ 新增行程</button>
+  <div class="top"><button id="tprev" aria-label="上个月">‹</button><h1 id="tmt" style="font-size:16px"></h1><button id="tnext" aria-label="下个月">›</button></div>
+  <div class="sum"><div style="font-size:13px;opacity:.85">本月行车</div><div class="bal" id="tbal"></div><div class="row" id="tsub" style="margin-bottom:4px"></div><div class="row" id="tcost"></div></div>
+  <div style="display:flex;gap:8px"><button class="mi" id="trate" style="text-align:center;margin-bottom:0">设置每公里单价</button><button class="mi" id="texp" style="text-align:center;margin-bottom:0">导出行车记录</button></div>
+  <div id="tlist"></div>
  </div>
  <div id="sview" hidden>
   <button class="btn-add" id="adds">+ 添加库存</button>
@@ -110,6 +117,36 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
  <button class="fab" id="add">+ 记一笔</button>
 </div>
 <input type="file" id="imp" accept=".csv,text/csv" hidden>
+
+<dialog id="tdlg" class="fx"><div class="dbody">
+<div id="td-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
+<label>日期</label><input id="td-date" type="date">
+<label>路线说明</label><input id="td-route" type="text" maxlength="60" placeholder="如 公司到海洋拿货">
+<label>类型</label><div class="sg" id="td-kind"><button data-k="biz" class="on">公</button><button data-k="priv">私</button></div>
+<label>起点里程表读数</label><div style="display:flex;gap:8px"><input id="td-start" type="text" autocomplete="off"><button class="mb" id="td-prev" style="width:104px;font-size:13px">接上一段</button></div>
+<label>终点里程表读数</label><input id="td-end" type="text" autocomplete="off">
+<label>行程公里数</label><input id="td-km" type="text" autocomplete="off" placeholder="可填算式，如 26.4-5.5+2.5">
+<div id="td-calc" class="hint"></div>
+<label>顾客 / 供应商（选填）</label><select id="td-party"></select>
+<label>备注</label><input id="td-note" type="text" maxlength="200" placeholder="选填">
+<div id="td-warn" class="warn" hidden></div>
+</div><div class="dfoot"><div class="act"><button class="del" id="td-del" hidden>删除</button><button id="td-cancel">取消</button><button class="ok" id="td-ok">保存</button></div></div>
+</dialog>
+
+<dialog id="kmdlg" class="fx"><div class="dbody">
+<div style="font-weight:700;font-size:17px;margin-bottom:6px">设置每公里单价</div>
+<label>每公里单价（€）</label><input id="km-rate" type="number" inputmode="decimal" step="0.01" min="0">
+<div class="hint">用于计算行车费用：公里数 × 单价，公和私各自算出费用。</div>
+</div><div class="dfoot"><div class="act"><button id="km-cancel">取消</button><button class="ok" id="km-ok">保存</button></div></div>
+</dialog>
+
+<dialog id="txdlg" class="fx"><div class="dbody">
+<div style="font-weight:700;font-size:17px;margin-bottom:6px">导出行车记录</div>
+<label>月份</label><select id="tx-month"></select>
+<label>格式</label><select id="tx-fmt"><option value="pdf">PDF</option><option value="csv">CSV（用 Excel 打开）</option></select>
+<label>文件语言</label><select id="tx-lang"><option value="de">Deutsch</option><option value="zh">中文</option></select>
+</div><div class="dfoot"><div class="act"><button id="tx-cancel">取消</button><button class="ok" id="tx-go">导出</button></div></div>
+</dialog>
 
 <dialog id="mdlg" class="fx"><div class="dbody">
 <div style="font-weight:700;font-size:17px;margin-bottom:10px">菜单</div>
@@ -137,11 +174,13 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div id="dd-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <div id="dd-info" class="hint" style="margin:0 0 4px"></div>
 <div id="dd-in"><label>本次送达数量</label><input id="dd-qty" type="number" inputmode="decimal" step="any"><div id="dd-warn" class="warn" hidden></div></div>
+<label>送达时间</label><div style="display:flex;gap:8px"><input id="dd-time" type="datetime-local"><button class="mb" id="dd-now" style="width:84px;font-size:14px">现在</button></div>
+<div class="hint">默认自动取当前时间，可以手动修改</div>
 </div><div class="dfoot">
 <div class="act" id="dd-actrow"><button id="dd-cancel">取消</button><button class="ok" id="dd-ok">确定</button></div>
 <button class="mi" id="dd-all" style="margin-top:10px;text-align:center">全部送达</button>
 <button class="mi" id="dd-reset" style="text-align:center;color:var(--out);margin-bottom:0">重置为未送达</button>
-<div class="act" id="dd-close-row" hidden><button id="dd-close">关闭</button></div>
+<div class="act" id="dd-close-row" hidden><button id="dd-close">关闭</button><button class="ok" id="dd-savetime">保存时间</button></div>
 </div></dialog>
 
 <dialog id="pydlg" class="fx"><div class="dbody">
@@ -281,7 +320,16 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","商品信息":"Artikeldaten","供应商（分组）":"Lieferant (Gruppe)","自动（按最近进货的供应商）":"Automatisch (nach letztem Wareneingang)","已有同名商品":"Artikel mit diesem Namen existiert bereits","支付":"Zahlung","未支付":"Nicht bezahlt","已支付":"Bezahlt","已支付 · {m}":"Bezahlt · {m}","未付":"Unbezahlt","现金":"Bar","转账":"Überweisung",
+"备注":"Bemerkung","行车":"Fahrten","+ 新增行程":"+ Neue Fahrt","本月行车":"Fahrten diesen Monat","公 {a} km · 私 {b} km":"Betrieblich {a} km · Privat {b} km","{n} 段没有公里数":"Ohne Kilometer: {n}",
+"费用：公 {a} · 私 {b} · 合计 {c}（每公里 {r}）":"Kosten: betrieblich {a} · privat {b} · gesamt {c} (je km {r})","还没有设置每公里单价":"Kilometersatz noch nicht festgelegt",
+"设置每公里单价":"Kilometersatz festlegen","导出行车记录":"Fahrtenbuch exportieren","每公里单价（€）":"Satz pro Kilometer (€)","用于计算行车费用：公里数 × 单价，公和私各自算出费用。":"Zur Kostenberechnung: Kilometer × Satz, getrennt für betrieblich und privat.",
+"这个月还没有行程<br>点上面的「+ 新增行程」开始":"Noch keine Fahrten in diesem Monat<br>Oben auf „+ Neue Fahrt“ tippen","新增行程":"Neue Fahrt","行程":"Fahrt","路线说明":"Strecke","如 公司到海洋拿货":"z. B. Büro – Großmarkt Abholung",
+"类型":"Art","公":"Betrieblich","私":"Privat","起点里程表读数":"Kilometerstand Beginn","终点里程表读数":"Kilometerstand Ende","行程公里数":"Gefahrene Kilometer","可填算式，如 26.4-5.5+2.5":"Rechenausdruck möglich, z. B. 26,4-5,5+2,5",
+"接上一段":"Anschluss","顾客 / 供应商（选填）":"Kunde / Lieferant (optional)","（未填路线）":"(ohne Strecke)","公里数 = 终点 − 起点 = {k}":"Kilometer = Ende − Beginn = {k}","终点读数 = 起点 + 公里数 = {e}":"Ende = Beginn + Kilometer = {e}",
+"起点读数 = 终点 − 公里数 = {s}":"Beginn = Ende − Kilometer = {s}","起止读数相差 {d} km，和公里数 {k} km 不一致":"Differenz der Stände {d} km passt nicht zu {k} km","终点读数小于起点读数":"Ende kleiner als Beginn",
+"请至少填写路线或公里数":"Bitte mindestens Strecke oder Kilometer eingeben","无法识别的数字或算式":"Zahl oder Ausdruck nicht erkennbar","删除这条行程？":"Diese Fahrt löschen?","该月没有行程":"Keine Fahrten in diesem Monat",
+"行车记录":"Fahrtenbuch","Lofla 行车记录":"Lofla Fahrtenbuch","路线":"Strecke","起点读数":"Stand Beginn","终点读数":"Stand Ende","起点":"Stand von","终点":"Stand bis","公里":"km","往来方":"Kunde/Lief.","公里 · 公":"Kilometer betrieblich","公里 · 私":"Kilometer privat","公里 · 合计":"Kilometer gesamt",
+"每公里单价":"Satz pro km","费用 · 公":"Kosten betrieblich","费用 · 私":"Kosten privat","费用 · 合计":"Kosten gesamt","共 {n} 段行程":"Fahrten: {n}","送达时间":"Geliefert am","默认自动取当前时间，可以手动修改":"Standardmäßig die aktuelle Zeit, manuell änderbar","现在":"Jetzt","保存时间":"Zeit speichern","商品信息":"Artikeldaten","供应商（分组）":"Lieferant (Gruppe)","自动（按最近进货的供应商）":"Automatisch (nach letztem Wareneingang)","已有同名商品":"Artikel mit diesem Namen existiert bereits","支付":"Zahlung","未支付":"Nicht bezahlt","已支付":"Bezahlt","已支付 · {m}":"Bezahlt · {m}","未付":"Unbezahlt","现金":"Bar","转账":"Überweisung",
 "+ 新增支付方式":"+ Zahlungsart","新支付方式名称":"Name der neuen Zahlungsart","长按支付方式可删除":"Zahlungsart lang drücken zum Löschen","请选择支付方式":"Bitte Zahlungsart wählen",
 "「{p}」已被 {n} 条记录使用。\n删除后这些记录仍保留该支付方式，只是选择列表里不再显示。\n仍要删除吗？":"„{p}“ wird in {n} Einträgen verwendet.\nDiese Einträge behalten die Zahlungsart, sie erscheint nur nicht mehr in der Auswahl.\nTrotzdem löschen?",
 "支付方式管理":"Zahlungsarten verwalten","点支付方式即可删除，已有记录使用时会先提示。":"Zahlungsart antippen zum Löschen. Bei Verwendung erscheint zuvor eine Warnung.","添加支付方式":"Zahlungsart hinzufügen",
@@ -384,7 +432,7 @@ let opening=normOpen(LS.get("stock_open",{}));
 const normMeta=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=o[k]||{};const note=String(v.note||"").slice(0,200),sup=String(v.sup||"").slice(0,40);if(k&&(note||sup))m[k.slice(0,60)]={note,sup}});return m};
 let itemMeta=normMeta(LS.get("stock_imeta",{}));
 let itemOrder=okA(LS.get("stock_iorder",[]),500,60);
-const saveLists=()=>{LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);S.setAt=Date.now();saveS();scheduleSync()};
+const saveLists=()=>{LS.set("stock_kmrate",kmRate);LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
 let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
@@ -395,6 +443,10 @@ const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 const rnd=n=>Math.round(n*1000)/1000;
 const fnum=(n,l)=>rnd(n).toLocaleString(l==="de"?"de-DE":"zh-CN",{maximumFractionDigits:3});
 const fq=n=>fnum(n,LANG);
+const num=v=>{if(v==null||v==="")return null;const n=Number(v);return isFinite(n)?rnd(n):null};
+const normTrip=x=>({id:Number(x.id),date:String(x.date),route:String(x.route||"").slice(0,60),kind:x.kind==="priv"?"priv":"biz",km:(n=>n>0?n:null)(num(x.km)),start:num(x.start),end:num(x.end),party:String(x.party||"").slice(0,40),note:String(x.note||"").slice(0,200),updated_at:Number(x.updated_at)||0});
+let trips=LS.get("stock_trips",[]);trips=Array.isArray(trips)?trips.filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).map(normTrip):[];
+let kmRate=Number(LS.get("stock_kmrate",0));if(!(kmRate>=0))kmRate=0;
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const byNew=(a,b)=>b.date.localeCompare(a.date)||b.id-a.id;
 function ensureCusts(){const cn=new Set(custs.map(c=>c.name)),sn=new Set(sups.map(c=>c.name));let c1=false,c2=false;
@@ -525,10 +577,10 @@ function dragSort(row,box,onDone,onTap){
  row.addEventListener("click",()=>{if(moved)return;onTap()})}
 function render(){
  const s=tab==="s";
- $("hview").hidden=tab!=="h";$("pview").hidden=tab!=="p";$("sview").hidden=!s;$("q").style.visibility=s?"hidden":"visible";
+ $("hview").hidden=tab!=="h";$("pview").hidden=tab!=="p";$("sview").hidden=!s;$("tview").hidden=tab!=="t";$("q").style.visibility=(s||tab==="t")?"hidden":"visible";
  $("q").placeholder=t(tab==="p"?"搜索供应商":"搜索顾客");
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===tab));
- if(s)renderStock();else if(tab==="p")renderSups();else renderHome();
+ if(s)renderStock();else if(tab==="p")renderSups();else if(tab==="t")renderTrips();else renderHome();
  if(cur&&!$("page").hidden)renderPage()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.v;render()});
 $("q").oninput=render;
@@ -542,15 +594,24 @@ function groups(L){const m=new Map();
  return[...m.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.recs[0].id-a.recs[0].id)}
 const pageType=()=>cur&&cur.kind!=="c"?"in":"out";
 /* status 取值："" 未送 / "delivered" 全部送达 / "6" 已送 6（部分送达） */
-const stSan=v=>{v=String(v==null?"":v);return v==="delivered"?"delivered":(/^\d+(\.\d+)?$/.test(v)&&parseFloat(v)>0?String(rnd(parseFloat(v))):"")};
-const dq=r=>r.status==="delivered"?r.qty:(parseFloat(r.status)>0?Math.min(rnd(parseFloat(r.status)),r.qty):0);
-const stOf=(d,q)=>d>=q-1e-9?"delivered":(d>0?String(rnd(d)):"");
+const stSan=v=>{v=String(v==null?"":v);const m=v.match(/^(delivered|\d+(?:\.\d+)?)(?:@(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}))?$/);if(!m)return"";
+ const base=m[1]==="delivered"?"delivered":(parseFloat(m[1])>0?String(rnd(parseFloat(m[1]))):"");return base?(m[2]?base+"@"+m[2]:base):""};
+const stBase=r=>String(r.status||"").split("@")[0];
+const stTime=r=>String(r.status||"").split("@")[1]||"";
+const dq=r=>{const b=stBase(r);return b==="delivered"?r.qty:(parseFloat(b)>0?Math.min(rnd(parseFloat(b)),r.qty):0)};
+const stOf=(d,q,tm)=>{const b=d>=q-1e-9?"delivered":(d>0?String(rnd(d)):"");return b&&tm?b+"@"+tm:b};
+const nowLocal=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const okDT=v=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(v||""));
+const fmtDT=(v,l)=>!v?"":(l==="de"?v.slice(8,10)+"."+v.slice(5,7)+". "+v.slice(11,16):Number(v.slice(5,7))+"月"+Number(v.slice(8,10))+"日 "+v.slice(11,16));
+const fmtDTfull=(v,l)=>!v?"":(l==="de"?v.slice(8,10)+"."+v.slice(5,7)+"."+v.slice(0,4)+" "+v.slice(11,16):v.slice(0,10)+" "+v.slice(11,16));
+const parseDT=x=>{x=String(x||"").trim();let m=x.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/);if(m)return m[1]+"-"+m[2]+"-"+m[3]+"T"+m[4].padStart(2,"0")+":"+m[5];
+ m=x.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})[ T](\d{1,2}):(\d{2})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")+"T"+m[4].padStart(2,"0")+":"+m[5]:""};
 const pillOf=(d,q)=>d>=q-1e-9?"all":d>0?"part":"none";
 const pillText=(d,q)=>{const k=pillOf(d,q);return k==="all"?t("已送达"):k==="part"?t("已送 {d}/{q}",{d:fq(d),q:fq(q)}):t("未送达")};
 const pillCls=(d,q)=>{const k=pillOf(d,q);return"pill sm"+(k==="all"?" ok":k==="part"?" part":"")};
 const gstat=g=>{let n=0,p=0;g.recs.forEach(r=>{const k=pillOf(dq(r),r.qty);if(k==="all")n++;else if(k==="part")p++});return n===g.recs.length?"all":(n||p)?"part":"none"};
-function setRecDq(r,nd){r.status=stOf(nd,r.qty);r.updated_at=Date.now();persist();afterStatus()}
-function setGroupStatus(g,st){const now=Date.now();g.recs.forEach(r=>{r.status=st;r.updated_at=now});persist();afterStatus()}
+function setRecDq(r,nd,tm){r.status=stOf(nd,r.qty,tm);r.updated_at=Date.now();persist();afterStatus()}
+function setGroupStatus(g,st){const now=Date.now(),tm=nowLocal();g.recs.forEach(r=>{if(st==="delivered"){if(dq(r)<r.qty-1e-9)r.status=stOf(r.qty,r.qty,tm)}else r.status="";r.updated_at=now});persist();afterStatus()}
 function afterStatus(){renderPage()}
 function openPage(c){cur=c;ym=today().slice(0,7);history.pushState({p:1},"");showPage()}
 function showPage(){$("home").hidden=true;$("page").hidden=false;renderPage();window.scrollTo(0,0)}
@@ -589,11 +650,13 @@ function renderPage(){
     const pb=mk("button","pill sm"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
     pb.onclick=e=>{e.stopPropagation();setGroupStatus(g,gs==="all"?"":"delivered")};rt.append(pb)}
    gh.append(rt);b.append(gh)}
-  g.recs.forEach(r=>{const l=mk("div","ln");l.append(mk("span","",r.item));
+  g.recs.forEach(r=>{const l=mk("div","ln");const nm=mk("span","");nm.append(document.createTextNode(r.item));
+   const tt=!isIn&&stTime(r);if(tt){const sm=mk("div","n","🕒 "+fmtDT(tt,LANG));sm.style.whiteSpace="normal";nm.append(sm)}
+   l.append(nm);
    const right=mk("span","lr2");right.append(mk("span","amt "+r.type,(r.type==="in"?"+":"-")+fq(r.qty)+" "+r.unit));
    if(!isIn){const d=dq(r);
     const pb=mk("button",pillCls(d,r.qty),pillText(d,r.qty));
-    pb.onclick=e=>{e.stopPropagation();openDelivered(r.item,r.qty,r.unit,d,nd=>setRecDq(r,nd))};right.append(pb)}
+    pb.onclick=e=>{e.stopPropagation();openDelivered(r.item,r.qty,r.unit,d,stTime(r),(nd,tm)=>setRecDq(r,nd,tm))};right.append(pb)}
    l.append(right);b.append(l)});
   const note=g.recs.find(r=>r.note);if(note)b.append(mk("div","n",note.note));
   press(b,null,()=>openDlg(g));el.append(b)})}
@@ -655,7 +718,7 @@ function toggleItem(n,isNew){
  if(isNew&&!items.includes(n)){items.push(n);saveLists()}
  const i=lines.findIndex(l=>l.item===n);
  if(i>=0){if(isNew)return;const l=lines[i];if(l.id)removedIds.push(l.id);lines.splice(i,1)}
- else{const l=lastRec(n);lines.push({item:n,qty:"",unit:l?l.unit:(lastUnit||units[0]||""),dq:0})}
+ else{const l=lastRec(n);lines.push({item:n,qty:"",unit:l?l.unit:(lastUnit||units[0]||""),dq:0,dt:""})}
  $("warn").hidden=true;drawItems();drawLines();
  if(i<0){const qs=$("lines").querySelectorAll(".lq");if(qs.length)qs[qs.length-1].focus()}}
 function drawLines(){const box=$("lines");box.textContent="";
@@ -666,7 +729,7 @@ function drawLines(){const box=$("lines");box.textContent="";
   const hr=mk("span","lr2");
   if(isOut){const q0=parseFloat(l.qty)||0;const pb=mk("button",pillCls(Math.min(l.dq||0,q0),q0),q0>0?pillText(Math.min(l.dq||0,q0),q0):t("未送达"));
    pb.onclick=()=>{const q1=rnd(parseFloat(l.qty)||0);if(!(q1>0)){warn(t("请先填写数量"));return}
-    openDelivered(l.item,q1,l.unit,Math.min(l.dq||0,q1),nd=>{l.dq=nd;drawLines()})};hr.append(pb)}
+    openDelivered(l.item,q1,l.unit,Math.min(l.dq||0,q1),l.dt||"",(nd,tm)=>{l.dq=nd;l.dt=tm;drawLines()})};hr.append(pb)}
   const x=mk("button","x","✕");x.onclick=()=>toggleItem(l.item,false);hr.append(x);h.append(hr);
   const r=mk("div","lr");
   const qi=document.createElement("input");qi.type="number";qi.className="lq";qi.inputMode="decimal";qi.step="any";qi.placeholder=t("数量");qi.value=l.qty;
@@ -691,7 +754,7 @@ function updPayBox(){const party=cur.kind!=="in"||!!$("dsup").value;$("paybox").
 $("dsup").onchange=updPayBox;
 function openDlg(g){editGroup=g||null;removedIds=[];
  {const m=g?payOf(g):"";dpay={paid:!!m,method:m}}
- lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,dq:dq(r)})):[];
+ lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,dq:dq(r),dt:stTime(r)})):[];
  const title=cur.kind==="in"?t("进货入库"):cur.kind==="s"?t("{c} · 进货",{c:cur.name}):t("{c} · 出货",{c:cur.name});
  $("supbox").hidden=cur.kind!=="in";
  if(cur.kind==="in"){const sel=$("dsup");sel.textContent="";const o0=document.createElement("option");o0.value="";o0.textContent=t("无供应商");sel.append(o0);
@@ -715,7 +778,7 @@ $("save").onclick=()=>{
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
  removedIds.forEach(id=>{tomb=tomb.filter(z=>z.id!==id);tomb.push({id,updated_at:now})});
  data=data.filter(r=>!removedIds.includes(r.id));
- lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?stOf(Math.min(l.dq||0,rnd(parseFloat(l.qty))),rnd(parseFloat(l.qty))):"",pay:payV};
+ lines.forEach(l=>{const rec={id:l.id||nextId(),updated_at:now,type:typ,qty:rnd(parseFloat(l.qty)),unit:l.unit,item:l.item,cust:cu,date,note,status:typ==="out"?stOf(Math.min(l.dq||0,rnd(parseFloat(l.qty))),rnd(parseFloat(l.qty)),l.dt):"",pay:payV};
   if(l.id)data=data.map(r=>r.id===l.id?rec:r);else data.push(rec);lastUnit=l.unit});
  saveT();persist();ym=date.slice(0,7);$("dlg").close();render()};
 $("del").onclick=()=>{if(!confirm(t("删除这一整笔记录？")))return;const now=Date.now();
@@ -754,6 +817,109 @@ function drawPm(){const b=$("pm-list");b.textContent="";
  if(!pays.length)b.append(mk("div","hint",t("还没有支付方式")))}
 $("pm-btn").onclick=()=>{drawPm();$("pmdlg").showModal()};$("pm-close").onclick=()=>$("pmdlg").close();
 $("pm-add").onclick=()=>{const c=payCode($("pm-in").value);if(!c)return;if(!pays.includes(c)){pays.push(c);saveLists()}$("pm-in").value="";drawPm()};
+
+/* ---------- 行车记录 ---------- */
+let tym=today().slice(0,7),tkind="biz",editTrip=null,lastKind="biz";
+const eur=(n,l)=>n.toLocaleString(l==="de"?"de-DE":"zh-CN",{style:"currency",currency:"EUR"});
+const c2=n=>Math.round(n*100)/100;
+const odo=(n,l)=>n==null?"":String(n).replace(".",l==="de"?",":".");
+/* 数字或算式：支持 + - * / ( ) 和逗号小数；空返回 null，无法识别返回 NaN */
+function evalNum(x){x=String(x==null?"":x).trim();if(!x)return null;
+ x=x.replace(/\s+/g,"").replace(/,/g,".").replace(/[×xX]/g,"*").replace(/÷/g,"/");
+ if(!/^[0-9+\-*/().]+$/.test(x))return NaN;
+ try{const v=Function('"use strict";return ('+x+')')();return isFinite(v)?rnd(v):NaN}catch(e){return NaN}}
+const persistTrips=()=>{LS.set("stock_trips",trips);scheduleSync()};
+function renderTrips(){
+ $("tmt").textContent=fmtMonth(tym,LANG);
+ const L=trips.filter(x=>x.date.startsWith(tym)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ let biz=0,priv=0,unk=0;L.forEach(x=>{if(x.km==null)unk++;else if(x.kind==="biz")biz+=x.km;else priv+=x.km});biz=rnd(biz);priv=rnd(priv);
+ $("tbal").textContent=fq(rnd(biz+priv))+" km";
+ $("tsub").textContent=t("公 {a} km · 私 {b} km",{a:fq(biz),b:fq(priv)})+(unk?" · "+t("{n} 段没有公里数",{n:unk}):"");
+ $("tcost").textContent=kmRate>0?t("费用：公 {a} · 私 {b} · 合计 {c}（每公里 {r}）",{a:eur(c2(biz*kmRate),LANG),b:eur(c2(priv*kmRate),LANG),c:eur(c2((biz+priv)*kmRate),LANG),r:eur(kmRate,LANG)}):t("还没有设置每公里单价");
+ const el=$("tlist");el.textContent="";
+ if(!L.length){el.innerHTML='<div class="empty">'+t("这个月还没有行程<br>点上面的「+ 新增行程」开始")+'</div>';return}
+ let last="";
+ L.forEach(x=>{if(x.date!==last){last=x.date;const day=L.filter(y=>y.date===x.date).reduce((a,y)=>a+(y.km||0),0);
+   const h=mk("div","day");h.append(mk("span","",fmtDay(x.date,LANG)),mk("span","",day>0?fq(rnd(day))+" km":""));el.append(h)}
+  const b=mk("div","item");
+  b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
+  b.querySelector(".c div").textContent=x.route||t("（未填路线）");
+  const parts=[t(x.kind==="biz"?"公":"私")];if(x.start!=null||x.end!=null)parts.push(odo(x.start,LANG)+" → "+odo(x.end,LANG));if(x.party)parts.push(x.party);if(x.note)parts.push(x.note);
+  const ne=b.querySelector(".n");ne.textContent=parts.join(" · ");ne.style.whiteSpace="normal";
+  const am=b.querySelector(".amt");am.textContent=x.km!=null?fq(x.km)+" km":"–";am.className="amt"+(x.kind==="priv"?" zero":"");
+  b.onclick=()=>openTrip(x);el.append(b)})}
+$("tprev").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(y,m-2,1);tym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderTrips()};
+$("tnext").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(y,m,1);tym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderTrips()};
+$("addt").onclick=()=>openTrip();
+function setKind(k){tkind=k;document.querySelectorAll("#td-kind button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))}
+document.querySelectorAll("#td-kind button").forEach(b=>b.onclick=()=>setKind(b.dataset.k));
+function prevEnd(date){const L=trips.filter(x=>x.end!=null&&(!editTrip||x.id!==editTrip.id)&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);return L[0]?L[0].end:null}
+function tripCalc(){
+ const S=evalNum($("td-start").value),E=evalNum($("td-end").value),K=evalNum($("td-km").value);
+ if([S,E,K].some(v=>Number.isNaN(v)))return{bad:true};
+ let s=S,e=E,k=K,hint="",warn="";
+ if(k==null&&s!=null&&e!=null){k=rnd(e-s);hint=t("公里数 = 终点 − 起点 = {k}",{k:fq(k)})}
+ else if(e==null&&s!=null&&k!=null){e=rnd(s+k);hint=t("终点读数 = 起点 + 公里数 = {e}",{e:odo(e,LANG)})}
+ else if(s==null&&e!=null&&k!=null){s=rnd(e-k);hint=t("起点读数 = 终点 − 公里数 = {s}",{s:odo(s,LANG)})}
+ else if(s!=null&&e!=null&&k!=null&&Math.abs((e-s)-k)>0.05)warn=t("起止读数相差 {d} km，和公里数 {k} km 不一致",{d:fq(rnd(e-s)),k:fq(k)});
+ if(k!=null&&k<0){warn=t("终点读数小于起点读数");return{neg:true,s,e,k,hint:"",warn}}
+ return{s,e,k,hint,warn}}
+function updCalc(){const c=tripCalc(),el=$("td-calc");
+ if(c.bad){el.textContent=t("无法识别的数字或算式");el.style.color="var(--out)";return}
+ el.textContent=[c.hint,c.warn].filter(Boolean).join("　");el.style.color=(c.warn?"var(--out)":"")}
+["td-start","td-end","td-km"].forEach(id=>$(id).addEventListener("input",updCalc));
+$("td-date").addEventListener("change",()=>{});
+$("td-prev").onclick=()=>{const v=prevEnd($("td-date").value||today());if(v!=null){$("td-start").value=String(v);updCalc()}};
+function openTrip(x){editTrip=x||null;$("td-title").textContent=x?t("行程"):t("新增行程");
+ $("td-date").value=x?x.date:(tym===today().slice(0,7)?today():tym+"-01");
+ $("td-route").value=x?x.route:"";setKind(x?x.kind:lastKind);
+ const pe=x?null:prevEnd($("td-date").value);
+ $("td-start").value=x?(x.start==null?"":String(x.start)):(pe==null?"":String(pe));
+ $("td-end").value=x&&x.end!=null?String(x.end):"";$("td-km").value=x&&x.km!=null?String(x.km):"";
+ const sel=$("td-party");sel.textContent="";const o0=document.createElement("option");o0.value="";o0.textContent="–";sel.append(o0);
+ const names=[...new Set([...custs.map(c=>c.name),...sups.map(c=>c.name)])].sort((a,b)=>a.localeCompare(b));if(x&&x.party&&!names.includes(x.party))names.push(x.party);
+ names.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=x?x.party:"";
+ $("td-note").value=x?x.note:"";$("td-warn").hidden=true;$("td-del").hidden=!x;updCalc();$("tdlg").showModal()}
+function tw(x){$("td-warn").textContent=x;$("td-warn").hidden=false}
+$("td-cancel").onclick=()=>$("tdlg").close();
+$("td-ok").onclick=()=>{const c=tripCalc();
+ if(c.bad){tw(t("无法识别的数字或算式"));return}
+ if(c.neg){tw(t("终点读数小于起点读数"));return}
+ const date=$("td-date").value||today(),route=$("td-route").value.trim().slice(0,60);
+ if(!route&&!(c.k>0)){tw(t("请至少填写路线或公里数"));return}
+ const rec=normTrip({id:editTrip?editTrip.id:newId(),date,route,kind:tkind,km:c.k,start:c.s,end:c.e,party:$("td-party").value,note:$("td-note").value.trim(),updated_at:Date.now()});
+ if(editTrip)trips=trips.map(x=>x.id===editTrip.id?rec:x);else trips.push(rec);
+ lastKind=tkind;tym=date.slice(0,7);persistTrips();$("tdlg").close();render()};
+$("td-del").onclick=()=>{if(!confirm(t("删除这条行程？")))return;const id=editTrip.id;
+ tomb=tomb.filter(z=>z.id!==id);tomb.push({id,updated_at:Date.now()});saveT();trips=trips.filter(x=>x.id!==id);persistTrips();$("tdlg").close();render()};
+$("trate").onclick=()=>{$("km-rate").value=kmRate>0?kmRate:"";$("kmdlg").showModal()};
+$("km-cancel").onclick=()=>$("kmdlg").close();
+$("km-ok").onclick=()=>{const v=parseFloat(String($("km-rate").value).replace(",","."));kmRate=v>=0?rnd(v):0;saveLists();$("kmdlg").close();render()};
+$("texp").onclick=()=>{
+ const ms=[...new Set(trips.map(x=>x.date.slice(0,7)).concat([today().slice(0,7),tym]))].sort().reverse();
+ $("tx-month").textContent="";ms.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=fmtMonth(m,LANG);$("tx-month").append(o)});
+ $("tx-month").value=tym;$("tx-fmt").value=LS.get("stock_fmt","pdf")==="csv"?"csv":"pdf";$("tx-lang").value=LS.get("stock_xlang","de")==="zh"?"zh":"de";$("txdlg").showModal()};
+$("tx-cancel").onclick=()=>$("txdlg").close();
+$("tx-go").onclick=()=>{const m=$("tx-month").value,f=$("tx-fmt").value,l=$("tx-lang").value;LS.set("stock_fmt",f);LS.set("stock_xlang",l);$("txdlg").close();exportTrips(m,f,l)};
+function exportTrips(month,fmt,xl){
+ const E=(k,v)=>tr(xl,k,v),de=xl==="de";
+ const L=trips.filter(x=>x.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+ if(!L.length){alert(t("该月没有行程"));return}
+ let biz=0,priv=0,unk=0;L.forEach(x=>{if(x.km==null)unk++;else if(x.kind==="biz")biz+=x.km;else priv+=x.km});biz=rnd(biz);priv=rnd(priv);
+ const kl=x=>E(x.kind==="biz"?"公":"私"),mLabel=fmtMonth(month,xl),base=(de?"Fahrtenbuch-":"行车记录-")+month;
+ if(fmt==="csv"){
+  const rows=[[E("行车记录"),mLabel],[],[E("日期"),E("路线"),E("类型"),E("起点读数"),E("终点读数"),E("公里"),E("顾客/供应商"),E("备注")]];
+  L.forEach(x=>rows.push([fmtDate(x.date,xl),x.route,kl(x),x.start==null?"":x.start,x.end==null?"":x.end,x.km==null?"":x.km,x.party,x.note]));
+  rows.push([],[E("公里 · 公"),biz],[E("公里 · 私"),priv],[E("公里 · 合计"),rnd(biz+priv)]);
+  if(kmRate>0)rows.push([],[E("每公里单价"),kmRate],[E("费用 · 公"),c2(biz*kmRate)],[E("费用 · 私"),c2(priv*kmRate)],[E("费用 · 合计"),c2((biz+priv)*kmRate)]);
+  shareFile(base+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8");return}
+ const totals=[[E("公里 · 公"),fnum(biz,xl)+" km"],[E("公里 · 私"),fnum(priv,xl)+" km"],[E("公里 · 合计"),fnum(biz+priv,xl)+" km"]];
+ if(kmRate>0)totals.push([E("每公里单价"),eur(kmRate,xl)],[E("费用 · 公"),eur(c2(biz*kmRate),xl)],[E("费用 · 私"),eur(c2(priv*kmRate),xl)],[E("费用 · 合计"),eur(c2((biz+priv)*kmRate),xl)]);
+ const m={title:E("Lofla 行车记录"),meta:[E("月份：")+mLabel],
+  cols:[{h:E("日期"),w:60},{h:E("路线"),w:96},{h:E("类型"),w:64},{h:E("起点"),w:60},{h:E("终点"),w:60},{h:E("公里"),w:38,align:"r"},{h:E("往来方"),w:70},{h:E("备注"),w:67}],
+  rows:L.map(x=>[fmtDate(x.date,xl),x.route,kl(x),odo(x.start,xl),odo(x.end,xl),x.km==null?"":fnum(x.km,xl),x.party,x.note]),
+  totals,summary:E("共 {n} 段行程",{n:L.length}),summary2:unk?E("{n} 段没有公里数",{n:unk}):""};
+ try{shareFile(base+".pdf",makePDF(m,xl),"application/pdf")}catch(e){alert(t("生成 PDF 失败：{e}",{e}))}}
 
 /* ---------- 单位管理 ---------- */
 function drawUm(){const b=$("um-list");b.textContent="";
@@ -813,20 +979,24 @@ $("aj-ok").onclick=()=>{
 
 /* ---------- 部分送达 ---------- */
 let ddCb=null,ddQ=0,ddD=0;
-function openDelivered(item,qty,unit,cur,cb){
+function openDelivered(item,qty,unit,cur,curTime,cb){
  ddCb=cb;ddQ=qty;ddD=cur;const rem=rnd(qty-cur);
  $("dd-title").textContent=item;
  $("dd-info").textContent=t("订 {q} {u} · 已送 {d} · 还差 {r}",{q:fq(qty),u:unit,d:fq(cur),r:fq(rem)});
  $("dd-in").hidden=rem<=0;$("dd-actrow").hidden=rem<=0;$("dd-all").hidden=rem<=0;$("dd-reset").hidden=cur<=0;$("dd-close-row").hidden=rem>0;
+ $("dd-time").value=rem>0?nowLocal():(okDT(curTime)?curTime:nowLocal());
  $("dd-qty").value=rem>0?rem:"";$("dd-warn").hidden=true;$("ddlg").showModal();if(rem>0)$("dd-qty").select()}
-const ddDone=nd=>{$("ddlg").close();if(ddCb)ddCb(nd)};
+const ddTime=()=>okDT($("dd-time").value)?$("dd-time").value:nowLocal();
+const ddDone=(nd,tm)=>{$("ddlg").close();if(ddCb)ddCb(nd,nd>0?tm:"")};
 $("dd-cancel").onclick=()=>$("ddlg").close();$("dd-close").onclick=()=>$("ddlg").close();
-$("dd-all").onclick=()=>ddDone(ddQ);
-$("dd-reset").onclick=()=>ddDone(0);
+$("dd-now").onclick=()=>{$("dd-time").value=nowLocal()};
+$("dd-all").onclick=()=>ddDone(ddQ,ddTime());
+$("dd-reset").onclick=()=>ddDone(0,"");
+$("dd-savetime").onclick=()=>ddDone(ddD,ddTime());
 $("dd-ok").onclick=()=>{const v=parseFloat($("dd-qty").value),rem=rnd(ddQ-ddD);
  const w=$("dd-warn");if(!(v>0)){w.textContent=t("请填写送达数量");w.hidden=false;return}
  if(v>rem+1e-9){w.textContent=t("不能超过还差的数量 {r}",{r:fq(rem)});w.hidden=false;return}
- ddDone(rnd(ddD+v))};
+ ddDone(rnd(ddD+v),ddTime())};
 
 /* ---------- 导航 ---------- */
 const isAndroid=/Android/i.test(navigator.userAgent),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -864,8 +1034,8 @@ function drawPages(m,xl){
  const newPage=()=>{cv=document.createElement("canvas");cv.width=PW*SC;cv.height=PH*SC;cx=cv.getContext("2d");cx.scale(SC,SC);
   cx.fillStyle="#fff";cx.fillRect(0,0,PW,PH);cx.textBaseline="middle";pages.push(cv);y=M};
  const fit=(s,w)=>{s=String(s);if(cx.measureText(s).width<=w)return s;while(s.length>1&&cx.measureText(s+"…").width>w)s=s.slice(0,-1);return s+"…"};
- const cell=(s,x,c,color,bold)=>{cx.font=(bold?"bold ":"")+"11px "+PFONT;cx.fillStyle=color||"#222";cx.textAlign=c.align==="r"?"right":"left";
-  cx.fillText(fit(s,c.w-12),c.align==="r"?x+c.w-6:x+6,y+RH/2)};
+ const cell=(s,x,c,color,bold)=>{cx.font=(bold?"bold ":"")+"10px "+PFONT;cx.fillStyle=color||"#222";cx.textAlign=c.align==="r"?"right":"left";
+  cx.fillText(fit(s,c.w-8),c.align==="r"?x+c.w-4:x+4,y+RH/2)};
  const header=()=>{cx.fillStyle="#efe6d8";cx.fillRect(M,y,PW-2*M,RH);let x=M;m.cols.forEach(c=>{cell(c.h,x,c,"#333",true);x+=c.w});y+=RH};
  newPage();
  cx.font="bold 20px "+PFONT;cx.fillStyle="#222";cx.textAlign="left";cx.fillText(m.title,M,y+12);y+=34;
@@ -925,9 +1095,9 @@ function exportDelivery(month,name,fmt,xl){
  if(fmt==="csv"){
   const rows=[];
   if(name)rows.push([E("顾客"),name],[E("电话"),c.phone||""],[E("地址"),c.addr||""],[E("月份"),mLabel],[]);else rows.push([E("月份"),mLabel],[E("顾客"),E("全部顾客")],[]);
-  rows.push([E("日期"),E("顾客"),E("商品名称"),E("数量"),E("已送数量"),E("单位"),E("状态"),E("支付"),E("备注")]);
-  L.forEach(r=>rows.push([fmtDate(r.date,xl),r.cust,r.item,r.qty,rnd(dq(r)),r.unit,st(r),payCsv(r),r.note||""]));
-  rows.push([],[E("合计")]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[3],x[2],"","",""]));
+  rows.push([E("日期"),E("顾客"),E("商品名称"),E("数量"),E("已送数量"),E("单位"),E("状态"),E("送达时间"),E("支付"),E("备注")]);
+  L.forEach(r=>rows.push([fmtDate(r.date,xl),r.cust,r.item,r.qty,rnd(dq(r)),r.unit,st(r),fmtDTfull(stTime(r),xl),payCsv(r),r.note||""]));
+  rows.push([],[E("合计")]);tot.forEach(x=>rows.push(["","",x[0],x[1],x[3],x[2],"","","",""]));
   rows.push([],[E("已送达"),done]);if(part)rows.push([E("部分送达"),part]);rows.push([E("未送达"),todo]);
   rows.push([],[E("已支付"),paidN],[E("未支付"),unpaidN]);
   shareFile(base+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8");return}
@@ -935,9 +1105,9 @@ function exportDelivery(month,name,fmt,xl){
  const qu=r=>fnum(r.qty,xl)+" "+r.unit;
  const m={title:E("Lofla 送货明细"),
   meta:(name?[E("顾客：")+name+(c.phone?"　　"+E("电话：")+c.phone:""),c.addr?E("地址：")+c.addr:null,E("月份：")+mLabel]:[E("月份：")+mLabel,E("顾客：")+E("全部顾客")]).filter(Boolean),
-  cols:name?[{h:E("日期"),w:70},{h:E("商品名称"),w:130},{h:E("数量"),w:70,align:"r"},{h:E("状态"),w:80},{h:E("支付"),w:80},{h:E("备注"),w:85}]
-   :[{h:E("日期"),w:64},{h:E("顾客"),w:70},{h:E("商品名称"),w:100},{h:E("数量"),w:62,align:"r"},{h:E("状态"),w:72},{h:E("支付"),w:72},{h:E("备注"),w:75}],
-  rows:L.map(r=>name?[fmtDate(r.date,xl),r.item,qu(r),{t:st(r),c:colr(r)},payPdf(r),r.note||""]:[fmtDate(r.date,xl),r.cust,r.item,qu(r),{t:st(r),c:colr(r)},payPdf(r),r.note||""]),
+  cols:name?[{h:E("日期"),w:60},{h:E("商品名称"),w:95},{h:E("数量"),w:58,align:"r"},{h:E("状态"),w:72},{h:E("送达时间"),w:70},{h:E("支付"),w:60},{h:E("备注"),w:100}]
+   :[{h:E("日期"),w:60},{h:E("顾客"),w:60},{h:E("商品名称"),w:80},{h:E("数量"),w:54,align:"r"},{h:E("状态"),w:62},{h:E("送达时间"),w:66},{h:E("支付"),w:54},{h:E("备注"),w:79}],
+  rows:L.map(r=>name?[fmtDate(r.date,xl),r.item,qu(r),{t:st(r),c:colr(r)},fmtDT(stTime(r),xl),payPdf(r),r.note||""]:[fmtDate(r.date,xl),r.cust,r.item,qu(r),{t:st(r),c:colr(r)},fmtDT(stTime(r),xl),payPdf(r),r.note||""]),
   totals:tot.map(x=>[x[0],fnum(x[1],xl)+" "+x[2]+(x[3]<x[1]-1e-9?E("（已送 {d}）",{d:fnum(x[3],xl)}):"")]),
   summary:part?E("共 {n} 项：已送达 {a} 项，部分送达 {p} 项，未送达 {b} 项",{n:L.length,a:done,p:part,b:todo}):E("共 {n} 项：已送达 {a} 项，未送达 {b} 项",{n:L.length,a:done,b:todo}),
   summary2:E("{n} 笔记录：{a} 笔已支付，{b} 笔未支付",{n:gs.length,a:paidN,b:unpaidN})};
@@ -958,8 +1128,8 @@ $("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$(
 $("exp-csv").onclick=()=>{if(!data.length){alert(t("还没有数据可导出"));return}
  const xl=LS.get("stock_xlang","de")==="zh"?"zh":"de",de=xl==="de",E=(k,v)=>tr(xl,k,v);
  const ty=r=>r.type==="in"?(de?"Wareneingang":"进货"):(de?"Warenausgang":"出货");
- const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态"),E("支付")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
-  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):"",r.pay?payLabelX(r.pay,xl):""]));
+ const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态"),E("支付"),E("送达时间")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):"",r.pay?payLabelX(r.pay,xl):"",fmtDTfull(stTime(r),xl)]));
  shareFile((de?"lofla-Lagerbuch-":"lofla库存本-")+today()+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8")};
 function parseCSV(text,sep){const out=[];let row=[],f="",inq=false;for(let i=0;i<text.length;i++){const c=text[i];
  if(inq){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
@@ -975,7 +1145,8 @@ $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
  if(!confirm(t("导入 {n} 条记录并与现有数据合并？",{n:rows.length})))return;
  rows.forEach(({x,d,n})=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=(x[1]==="进货"||x[1]==="Wareneingang")?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
-  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):"",pay:payCode(x[8])})});
+  data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):"",pay:payCode(x[8])});
+  {const rec=data[data.length-1],tm=parseDT(x[9]);if(tm&&rec.type==="out"&&stBase(rec))rec.status=stBase(rec)+"@"+tm}});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
@@ -1071,22 +1242,27 @@ function updateSyncUI(){
  $("a-who").textContent=S.email||"";$("a-state").textContent=syncMsg?t(syncMsg):(S.lastSync?t("上次同步 {t}",{t:new Date(S.lastSync).toLocaleString(LANG==="de"?"de-DE":"zh-CN")}):t("尚未同步"))}
 function scheduleSync(){if(!S.token)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(),1500)}
 const toWire=r=>({id:String(r.id),type:r.type,qty:r.qty,unit:r.unit,item:r.item,cust:r.cust||"",date:r.date,note:r.note||"",status:stSan(r.status),pay:r.pay||"",updated_at:r.updated_at});
-function mergeIn(list,pulled){let ch=false;const m=new Map(data.map(r=>[String(r.id),r]));const tm=new Map(tomb.map(z=>[String(z.id),z.updated_at]));
- list.forEach(w=>{const k=String(w.id),l=m.get(k);
-  if(w.deleted){if(l&&(l.updated_at||0)<=w.updated_at){m.delete(k);pulled.add(k);ch=true}return}
+const tripWire=x=>({id:String(x.id),type:"trip",qty:x.km==null?0:x.km,unit:x.kind,item:x.route||"",cust:x.party||"",date:x.date,note:x.note||"",status:x.start==null?"":String(x.start),pay:x.end==null?"":String(x.end),updated_at:x.updated_at});
+const tripFrom=w=>normTrip({id:w.id,date:w.date,route:w.item,kind:w.unit,km:w.qty,start:w.status===""||w.status==null?null:w.status,end:w.pay===""||w.pay==null?null:w.pay,party:w.cust,note:w.note,updated_at:w.updated_at});
+function mergeIn(list,pulled){let ch=false,ct=false;const m=new Map(data.map(r=>[String(r.id),r])),tmap=new Map(trips.map(x=>[String(x.id),x]));const tm=new Map(tomb.map(z=>[String(z.id),z.updated_at]));
+ list.forEach(w=>{const k=String(w.id),isT=w.type==="trip",l=isT?tmap.get(k):m.get(k);
+  if(w.deleted){const lr=m.get(k),lt=tmap.get(k);
+   if(lr&&(lr.updated_at||0)<=w.updated_at){m.delete(k);pulled.add(k);ch=true}
+   if(lt&&(lt.updated_at||0)<=w.updated_at){tmap.delete(k);pulled.add(k);ct=true}return}
   if(tm.has(k)&&tm.get(k)>=w.updated_at)return;
+  if(isT){if(!l||(l.updated_at||0)<w.updated_at){tmap.set(k,tripFrom(w));pulled.add(k);ct=true}return}
   if(!l||(l.updated_at||0)<w.updated_at){m.set(k,{id:Number(w.id),type:w.type,qty:w.qty,unit:w.unit,item:w.item,cust:w.cust||"",date:w.date,note:w.note||"",status:stSan(w.status),pay:w.pay||"",updated_at:w.updated_at});pulled.add(k);ch=true}});
- if(ch){data=[...m.values()];persistRaw()}return ch}
+ if(ch){data=[...m.values()];persistRaw()}if(ct){trips=[...tmap.values()];LS.set("stock_trips",trips)}return ch||ct}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
- const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open,rm=normMeta(d.imeta),rord=okA(d.iorder,500,60),hasM=!!d.imeta,hasR=Array.isArray(d.iorder);
+ const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open,rm=normMeta(d.imeta),rord=okA(d.iorder,500,60),hasM=!!d.imeta,hasR=Array.isArray(d.iorder),rk=Number(d.kmrate),hasK=d.kmrate!=null&&rk>=0;
  if(first){const u=(a,b)=>[...new Set(a.concat(b))];units=u(units,ru);items=u(items,ri);
   const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));
   const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));
-  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);itemMeta=Object.assign({},rm,itemMeta);itemOrder=[...new Set(itemOrder.concat(rord))];S.setAt=Date.now()}
- else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;if(hasM)itemMeta=rm;if(hasR)itemOrder=rord;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
+  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);itemMeta=Object.assign({},rm,itemMeta);itemOrder=[...new Set(itemOrder.concat(rord))];if(!kmRate&&hasK)kmRate=rk;S.setAt=Date.now()}
+ else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;if(hasM)itemMeta=rm;if(hasR)itemOrder=rord;if(hasK)kmRate=rk;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
  else return;
- LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder)}
+ LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);LS.set("stock_kmrate",kmRate)}
 async function doSync(manual){
  if(!S.token||syncing)return;syncing=true;syncMsg="同步中…";updateSyncUI();
  try{
@@ -1099,11 +1275,11 @@ async function doSync(manual){
    cursor=res.cursor;since=res.cursor}while(res.more);
   applySettings(res.settings,first&&!!res.settings);ensureCusts();
   const lp=S.lastPush||0;
-  const dirty=data.filter(r=>!pulled.has(String(r.id))&&(r.updated_at||0)>=lp).map(toWire);
+  const dirty=data.filter(r=>!pulled.has(String(r.id))&&(r.updated_at||0)>=lp).map(toWire).concat(trips.filter(x=>!pulled.has(String(x.id))&&(x.updated_at||0)>=lp).map(tripWire));
   const tsent=tomb.slice();
   const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
-  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening,imeta:itemMeta,iorder:itemOrder},updated_at:S.setAt}:null;
+  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening,imeta:itemMeta,iorder:itemOrder,kmrate:kmRate},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
    const chunk=out.slice(i*100,i*100+100);
    if(!chunk.length&&!(i===0&&setObj))break;
