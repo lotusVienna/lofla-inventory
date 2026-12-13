@@ -121,7 +121,7 @@ async function sync(req, env, uid) {
     if (!isTrip && (!item || !unit)) continue;
     /* status：delivered / 已送数量，后面可带 @YYYY-MM-DDTHH:MM（送达时间）；行车记录里是起点读数 */
     const st = /^(?:delivered|\d{1,12}(?:\.\d{1,3})?)(?:@\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/.test(String(r.status == null ? "" : r.status)) ? String(r.status) : "";
-    const pay = isTrip ? (/^\d{1,12}(\.\d{1,3})?$/.test(String(r.pay == null ? "" : r.pay)) ? String(r.pay) : "") : str(r.pay, 30);
+    const pay = isTrip ? (/^\d{1,12}(\.\d{1,3})?$/.test(String(r.pay == null ? "" : r.pay)) ? String(r.pay) : "") : str(r.pay, 60);
     stmts.push(env.DB.prepare(UPSERT).bind(uid, id, r.type, qty, unit, item, str(r.cust, 40), r.date, str(r.note, 200), st, pay, ut, 0, ts));
   }
   if (b.settings && typeof b.settings === "object") {
@@ -151,6 +151,46 @@ async function sync(req, env, uid) {
   return J(out);
 }
 
+/* 两个地址之间的开车距离：配置了 GOOGLE_MAPS_API_KEY（Routes API）就用 Google 地图，没有或失败就用 OpenStreetMap */
+async function routeKm(req, env, uid) {
+  const b = await req.json().catch(() => ({}));
+  const from = str(b.from, 200).trim(), to = str(b.to, 200).trim();
+  if (!from || !to) return J({ error: "缺少起点或终点地址" }, 400);
+  if (!(await limit(env, "rt:" + uid, 200, 3600000))) return J({ error: "请求太频繁，请稍后再试" }, 429);
+  let googleErr = "";
+  if (env.GOOGLE_MAPS_API_KEY) {
+    try {
+      const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+        method: "POST",
+        headers: { "content-type": "application/json", "X-Goog-Api-Key": env.GOOGLE_MAPS_API_KEY, "X-Goog-FieldMask": "routes.distanceMeters,routes.duration" },
+        body: JSON.stringify({ origin: { address: from }, destination: { address: to }, travelMode: "DRIVE", routingPreference: "TRAFFIC_UNAWARE", units: "METRIC" }),
+      });
+      const j = await r.json().catch(() => ({}));
+      const m = j.routes && j.routes[0] && j.routes[0].distanceMeters;
+      if (r.ok && m > 0) return J({ km: Math.round(m / 100) / 10, source: "google" });
+      googleErr = (j.error && j.error.message) || "HTTP " + r.status;
+    } catch (e) { googleErr = "network"; }
+  }
+  try {
+    const geo = async (q) => {
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(q), { headers: { "user-agent": "lofla-inventory/1.0", "accept-language": "de" } });
+      const a = await r.json().catch(() => []);
+      return a && a[0] ? { lat: a[0].lat, lon: a[0].lon } : null;
+    };
+    const p1 = await geo(from);
+    if (!p1) return J({ error: "找不到地址", addr: from, google: googleErr }, 422);
+    const p2 = await geo(to);
+    if (!p2) return J({ error: "找不到地址", addr: to, google: googleErr }, 422);
+    const r = await fetch("https://router.project-osrm.org/route/v1/driving/" + p1.lon + "," + p1.lat + ";" + p2.lon + "," + p2.lat + "?overview=false");
+    const j = await r.json().catch(() => ({}));
+    const m = j.routes && j.routes[0] && j.routes[0].distance;
+    if (m > 0) return J({ km: Math.round(m / 100) / 10, source: "osm", google: googleErr });
+    return J({ error: "无法计算路线", google: googleErr }, 502);
+  } catch (e) {
+    return J({ error: "无法获取距离", google: googleErr }, 502);
+  }
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -163,6 +203,7 @@ export default {
       const s = await session(req, env);
       if (!s) return J({ error: "未登录或登录已过期" }, 401);
       if (path === "/sync") return await sync(req, env, s.uid);
+      if (path === "/route") return await routeKm(req, env, s.uid);
       if (path === "/auth/logout") {
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(s.hash).run();
         return J({ ok: true });

@@ -96,6 +96,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
   <div class="top"><button id="tprev" aria-label="上个月">‹</button><h1 id="tmt" style="font-size:16px"></h1><button id="tnext" aria-label="下个月">›</button></div>
   <div class="sum"><div style="font-size:13px;opacity:.85">本月行车</div><div class="bal" id="tbal"></div><div class="row" id="tsub" style="margin-bottom:4px"></div><div class="row" id="tcost"></div></div>
   <div style="display:flex;gap:8px"><button class="mi" id="trate" style="text-align:center;margin-bottom:0">设置每公里单价</button><button class="mi" id="texp" style="text-align:center;margin-bottom:0">导出行车记录</button></div>
+  <button class="mi" id="tplaces" style="text-align:center;margin:8px 0 0">家和公司地址</button>
   <div id="tlist"></div>
  </div>
  <div id="sview" hidden>
@@ -121,17 +122,28 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <dialog id="tdlg" class="fx"><div class="dbody">
 <div id="td-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="td-date" type="date">
+<label>出发地</label><select id="td-from"></select><input id="td-from-t" type="text" maxlength="120" placeholder="地址或地点名称" hidden style="margin-top:6px">
+<label>目的地</label><select id="td-to"></select><input id="td-to-t" type="text" maxlength="120" placeholder="地址或地点名称" hidden style="margin-top:6px">
+<label>行程公里数</label><div style="display:flex;gap:8px"><input id="td-km" type="text" autocomplete="off" placeholder="可填算式，如 26.4-5.5+2.5"><button class="mb" id="td-fetch" style="width:112px;font-size:13px">获取公里数</button></div>
+<div id="td-dist" class="hint"></div>
+<label>类型</label><div class="sg" id="td-kind"><button data-k="biz" class="on">公</button><button data-k="priv">私</button></div>
 <label>路线说明</label><input id="td-route" type="text" maxlength="60" list="td-routes" autocomplete="off" placeholder="如 公司到海洋拿货"><datalist id="td-routes"></datalist>
 <div id="td-detect" class="hint"></div><div id="td-auto" class="hint" style="color:var(--in)"></div>
-<label>类型</label><div class="sg" id="td-kind"><button data-k="biz" class="on">公</button><button data-k="priv">私</button></div>
 <label>起点里程表读数</label><div style="display:flex;gap:8px"><input id="td-start" type="text" autocomplete="off"><button class="mb" id="td-prev" style="width:104px;font-size:13px">接上一段</button></div>
 <label>终点里程表读数</label><input id="td-end" type="text" autocomplete="off">
-<label>行程公里数</label><input id="td-km" type="text" autocomplete="off" placeholder="可填算式，如 26.4-5.5+2.5">
 <div id="td-calc" class="hint"></div>
-<label>顾客 / 供应商（选填）</label><select id="td-party"></select>
+<select id="td-party" hidden></select>
 <label>备注</label><input id="td-note" type="text" maxlength="200" placeholder="选填">
 <div id="td-warn" class="warn" hidden></div>
 </div><div class="dfoot"><div class="act"><button class="del" id="td-del" hidden>删除</button><button id="td-cancel">取消</button><button class="ok" id="td-ok">保存</button></div></div>
+</dialog>
+
+<dialog id="pldlg" class="fx"><div class="dbody">
+<div style="font-weight:700;font-size:17px;margin-bottom:6px">家和公司地址</div>
+<label>家的地址</label><input id="pl-home" type="text" maxlength="200" autocomplete="off">
+<label>公司的地址</label><input id="pl-office" type="text" maxlength="200" autocomplete="off">
+<div class="hint">用于自动获取行车距离。供应商和顾客的地址在各自的信息页里填写。</div>
+</div><div class="dfoot"><div class="act"><button id="pl-cancel">取消</button><button class="ok" id="pl-ok">保存</button></div></div>
 </dialog>
 
 <dialog id="kmdlg" class="fx"><div class="dbody">
@@ -289,7 +301,7 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <div id="supbox" hidden><label>供应商（选填）</label><select id="dsup"></select></div>
 <label>商品（可多选）</label>
 <input id="ifilter" type="search" placeholder="筛选商品…" hidden style="margin-bottom:8px;height:38px;font-size:14px">
-<div class="cats" id="items"></div>
+<div class="cats" id="items"></div><div id="items-hint" class="hint" hidden></div>
 <div class="hint">长按商品可从列表删除，已有记录不受影响</div>
 <div id="lines"></div>
 <div id="paybox" hidden><label>支付</label><div id="pay-w"></div></div>
@@ -321,7 +333,12 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","检测到：{a} → {b}":"Erkannt: {a} → {b}","检测到 {n} 段：{r}":"{n} Etappen erkannt: {r}","检测到地点：{a}":"Ort erkannt: {a}",
+"备注":"Bemerkung","出发地":"Von","目的地":"Nach","常用地点":"Häufige Orte","其他地点…":"Anderer Ort…","地址或地点名称":"Adresse oder Ortsname","获取公里数":"Kilometer abrufen","家":"Zuhause","公司":"Büro",
+"还没有「{n}」的地址，填写后可自动获取距离":"Für „{n}“ ist noch keine Adresse hinterlegt – danach kann die Entfernung automatisch abgerufen werden","登录账号后才能自动获取距离":"Zum automatischen Abrufen der Entfernung bitte anmelden",
+"正在从地图获取距离…":"Entfernung wird von der Karte abgerufen …","Google 地图：{k} km":"Google Maps: {k} km","地图（OpenStreetMap）：{k} km":"Karte (OpenStreetMap): {k} km","无法获取距离：{e}":"Entfernung nicht abrufbar: {e}",
+"预设距离：{k} km":"Gespeicherte Entfernung: {k} km","地图建议 {k} km（没有覆盖你填写的数字）":"Kartenvorschlag {k} km (Ihre Eingabe bleibt)","先选择出发地和目的地":"Bitte zuerst Von und Nach wählen",
+"家和公司地址":"Adressen Zuhause und Büro","家的地址":"Adresse Zuhause","公司的地址":"Adresse Büro","用于自动获取行车距离。供应商和顾客的地址在各自的信息页里填写。":"Zum automatischen Abrufen von Entfernungen. Adressen von Lieferanten und Kunden werden in deren Datenseiten eingetragen.",
+"找不到地址":"Adresse nicht gefunden","无法计算路线":"Route nicht berechenbar","无法获取距离":"Entfernung nicht abrufbar","缺少起点或终点地址":"Start- oder Zieladresse fehlt","支付日期":"Zahlungsdatum","已支付 · {m} · {d}":"Bezahlt · {m} · {d}","只显示「{s}」的商品":"Nur Artikel von „{s}“","显示全部商品":"Alle Artikel anzeigen","检测到：{a} → {b}":"Erkannt: {a} → {b}","检测到 {n} 段：{r}":"{n} Etappen erkannt: {r}","检测到地点：{a}":"Ort erkannt: {a}",
 "已按历史行程「{r}」自动填写：{k} km（{d}）":"Aus früherer Fahrt „{r}“ übernommen: {k} km ({d})","（反向）":" (Gegenrichtung)",
 "这条路线有 {n} 段。拆分成 {n} 条行程，并按历史自动填写公里数吗？\n\n取消 = 按一条行程保存":"Diese Strecke hat {n} Etappen. In {n} Fahrten aufteilen und Kilometer aus dem Verlauf übernehmen?\n\nAbbrechen = als eine Fahrt speichern",
 "已拆分成 {n} 条行程，其中 {m} 条按历史填写了公里数":"In {n} Fahrten aufgeteilt, bei {m} wurden die Kilometer aus dem Verlauf übernommen","行车":"Fahrten","+ 新增行程":"+ Neue Fahrt","本月行车":"Fahrten diesen Monat","公 {a} km · 私 {b} km":"Betrieblich {a} km · Privat {b} km","{n} 段没有公里数":"Ohne Kilometer: {n}",
@@ -436,7 +453,7 @@ let opening=normOpen(LS.get("stock_open",{}));
 const normMeta=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=o[k]||{};const note=String(v.note||"").slice(0,200),sup=String(v.sup||"").slice(0,40);if(k&&(note||sup))m[k.slice(0,60)]={note,sup}});return m};
 let itemMeta=normMeta(LS.get("stock_imeta",{}));
 let itemOrder=okA(LS.get("stock_iorder",[]),500,60);
-const saveLists=()=>{LS.set("stock_kmrate",kmRate);LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);S.setAt=Date.now();saveS();scheduleSync()};
+const saveLists=()=>{LS.set("stock_kmrate",kmRate);LS.set("stock_places",places);LS.set("stock_dist",dist);LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);S.setAt=Date.now();saveS();scheduleSync()};
 let data=[],ym=new Date().toISOString().slice(0,7),tab="h",cur=null;
 let editGroup=null,editCust=null,lines=[],removedIds=[],lastUnit="";
 let tomb=LS.get("stock_tomb",[]);if(!Array.isArray(tomb))tomb=[];
@@ -450,6 +467,9 @@ const fq=n=>fnum(n,LANG);
 const num=v=>{if(v==null||v==="")return null;const n=Number(v);return isFinite(n)?rnd(n):null};
 const normTrip=x=>({id:Number(x.id),date:String(x.date),route:String(x.route||"").slice(0,60),kind:x.kind==="priv"?"priv":"biz",km:(n=>n>0?n:null)(num(x.km)),start:num(x.start),end:num(x.end),party:String(x.party||"").slice(0,40),note:String(x.note||"").slice(0,200),updated_at:Number(x.updated_at)||0});
 let trips=LS.get("stock_trips",[]);trips=Array.isArray(trips)?trips.filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).map(normTrip):[];
+let places=LS.get("stock_places",{});places={home:String((places||{}).home||"").slice(0,200),office:String((places||{}).office||"").slice(0,200)};
+const normDist=o=>{const m={};if(o&&typeof o==="object"&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=Number(o[k]);if(k.includes("→")&&v>0&&isFinite(v))m[k.slice(0,150)]=Math.round(v*10)/10});return m};
+let dist=normDist(LS.get("stock_dist",{}));
 let kmRate=Number(LS.get("stock_kmrate",0));if(!(kmRate>=0))kmRate=0;
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const byNew=(a,b)=>b.date.localeCompare(a.date)||b.id-a.id;
@@ -648,7 +668,7 @@ function renderPage(){
   const hasParty=cur.kind!=="in"||!!g.cust;
   if(hasParty||!isIn){const gh=mk("div","gh"),rt=mk("span","lr2");
    gh.append(mk("span","hint",isIn&&cur.kind==="in"?"🚚 "+g.cust:t("共 {n} 项",{n:g.recs.length})));
-   if(hasParty){const pm=payOf(g),pb2=mk("button","pill sm"+(pm?" ok":""),pm?t("已支付 · {m}",{m:payLabel(pm)}):t("未支付"));
+   if(hasParty){const pm=payOf(g),pd=payDateOf(g),pb2=mk("button","pill sm"+(pm?" ok":""),pm?(pd&&g.type==="in"?t("已支付 · {m} · {d}",{m:payLabel(pm),d:fmtDay(pd,LANG)}):t("已支付 · {m}",{m:payLabel(pm)})):t("未支付"));
     pb2.onclick=e=>{e.stopPropagation();openPay(g)};rt.append(pb2)}
    if(!isIn){const gs=gstat(g);
     const pb=mk("button","pill sm"+(gs==="all"?" ok":gs==="part"?" part":""),gs==="all"?t("全部已送达"):gs==="part"?t("部分送达"):t("未送达"));
@@ -714,12 +734,22 @@ function chips(boxId,list,isSel,pick,remove,addTxt,askTxt,max,filter,lab,rawDel)
  a.onclick=()=>{const v=(prompt(askTxt)||"").trim().slice(0,max);if(v)pick(v,true)};c.append(a)}
 function lastUse(field){const m={};data.forEach(r=>{const k=r[field];if(k&&(!m[k]||r.date>m[k]))m[k]=r.date});return m}
 const lastRec=n=>data.filter(r=>r.item===n).sort(byNew)[0];
-function drawItems(){const lu=lastUse("item");const L=[...items].sort((a,b)=>(lu[b]||"").localeCompare(lu[a]||"")||a.localeCompare(b));
- $("ifilter").hidden=items.length<=8;
+let showAllItems=false;
+const ctxSup=()=>cur&&cur.kind==="s"?cur.name:(cur&&cur.kind==="in"?$("dsup").value:"");
+function drawItems(){const lu=lastUse("item");const L0=[...items].sort((a,b)=>(lu[b]||"").localeCompare(lu[a]||"")||a.localeCompare(b));
+ const S0=ctxSup();let L=L0;
+ if(S0&&!showAllItems){const hist=new Set(data.filter(r=>r.type==="in"&&r.cust===S0).map(r=>r.item));
+  L=L0.filter(n=>hist.has(n)||(itemMeta[n]&&itemMeta[n].sup===S0)||lines.some(l=>l.item===n))}
+ $("ifilter").hidden=L.length<=8;
  chips("items",L,n=>lines.some(l=>l.item===n),toggleItem,
-  n=>{items=items.filter(x=>x!==n);saveLists();drawItems()},t("+ 新增商品"),t("新商品名称"),30,$("ifilter").value.trim().toLowerCase())}
+  n=>{items=items.filter(x=>x!==n);saveLists();drawItems()},t("+ 新增商品"),t("新商品名称"),30,$("ifilter").value.trim().toLowerCase());
+ const hb=$("items-hint");hb.textContent="";hb.hidden=!S0;
+ if(S0){const bt=mk("button","",t(showAllItems?"只显示「{s}」的商品":"显示全部商品",{s:S0}));
+  bt.style.cssText="background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;font-size:12px;padding:0";
+  bt.onclick=()=>{showAllItems=!showAllItems;drawItems()};
+  hb.append(document.createTextNode(showAllItems?t("显示全部商品")+" · ":t("只显示「{s}」的商品",{s:S0})+" · "),bt)}}
 function toggleItem(n,isNew){
- if(isNew&&!items.includes(n)){items.push(n);saveLists()}
+ if(isNew&&!items.includes(n)){items.push(n);const S0=ctxSup();if(S0&&!(itemMeta[n]&&itemMeta[n].sup))itemMeta[n]=Object.assign({note:""},itemMeta[n]||{},{sup:S0});saveLists()}
  const i=lines.findIndex(l=>l.item===n);
  if(i>=0){if(isNew)return;const l=lines[i];if(l.id)removedIds.push(l.id);lines.splice(i,1)}
  else{const l=lastRec(n);lines.push({item:n,qty:"",unit:l?l.unit:(lastUnit||units[0]||""),dq:0,dt:""})}
@@ -753,11 +783,11 @@ function drawLines(){const box=$("lines");box.textContent="";
     if(v){if(!units.includes(v)){units.push(v);saveLists()}l.unit=v}drawLines();return}
    l.unit=us.value;upd()};
   r.append(qi,us);row.append(h,r,st);box.append(row);upd()})}
-let dpay={paid:false,method:""};
-function updPayBox(){const party=cur.kind!=="in"||!!$("dsup").value;$("paybox").hidden=!party;if(party)payWidget($("pay-w"),dpay);else{dpay.paid=false;dpay.method=""}}
-$("dsup").onchange=updPayBox;
-function openDlg(g){editGroup=g||null;removedIds=[];
- {const m=g?payOf(g):"";dpay={paid:!!m,method:m}}
+let dpay={paid:false,method:"",date:""};
+function updPayBox(){const party=cur.kind!=="in"||!!$("dsup").value;$("paybox").hidden=!party;if(party)payWidget($("pay-w"),dpay,pageType()==="in");else{dpay.paid=false;dpay.method="";dpay.date=""}}
+$("dsup").onchange=()=>{updPayBox();showAllItems=false;drawItems()};
+function openDlg(g){editGroup=g||null;removedIds=[];showAllItems=false;
+ {const m=g?payOf(g):"";dpay={paid:!!m,method:m,date:g?payDateOf(g):""}}
  lines=g?g.recs.map(r=>({id:r.id,item:r.item,qty:String(r.qty),unit:r.unit,dq:dq(r),dt:stTime(r)})):[];
  const title=cur.kind==="in"?t("进货入库"):cur.kind==="s"?t("{c} · 进货",{c:cur.name}):t("{c} · 出货",{c:cur.name});
  $("supbox").hidden=cur.kind!=="in";
@@ -776,7 +806,7 @@ $("save").onclick=()=>{
  for(const l of lines){if(!(parseFloat(l.qty)>0)){warn(t("请填写「{i}」的数量",{i:l.item}));return}if(!l.unit){warn(t("请选择「{i}」的单位",{i:l.item}));return}}
  const date=$("date").value||today(),note=$("note").value.trim(),now=Date.now(),typ=pageType(),cu=cur.kind==="in"?$("dsup").value:cur.name,party=cur.kind!=="in"||!!cu;
  if(party&&dpay.paid&&!dpay.method){warn(t("请选择支付方式"));return}
- const payV=party&&dpay.paid?dpay.method:"";
+ const payV=party&&dpay.paid?payString(dpay,pageType()==="in"):"";
  const prefix=editGroup?Math.floor(editGroup.recs[0].id/1000):now;
  const used=new Set(data.map(r=>r.id));let sfx=0;
  const nextId=()=>{let id;do{id=prefix*1000+sfx++}while(used.has(id));used.add(id);return id};
@@ -795,27 +825,32 @@ const payLabel=c=>PRESET[c]?t(PRESET[c]):c;
 const payLabelX=(c,l)=>PRESET[c]?tr(l,PRESET[c]):c;
 const payCode=v=>{v=String(v||"").trim();if(!v)return"";const l=v.toLowerCase();
  if(["现金","bar","cash"].includes(l))return"cash";if(["转账","überweisung","ueberweisung","transfer"].includes(l))return"transfer";return v.slice(0,30)};
-const payOf=g=>{const r0=g.recs.find(r=>r.pay);return r0?r0.pay:""};
+const payMethod=v=>String(v||"").split("@")[0];
+const payDateV=v=>String(v||"").split("@")[1]||"";
+const payOf=g=>{const r0=g.recs.find(r=>r.pay);return r0?payMethod(r0.pay):""};
+const payDateOf=g=>{const r0=g.recs.find(r=>r.pay);return r0?payDateV(r0.pay):""};
+const payString=(st,withDate)=>st.paid?st.method+(withDate?"@"+(/^\d{4}-\d{2}-\d{2}$/.test(st.date||"")?st.date:today()):""):"";
 function removePay(code,after){
- const n=data.filter(r=>r.pay===code).length;
+ const n=data.filter(r=>payMethod(r.pay)===code).length;
  if(n&&!confirm(t("「{p}」已被 {n} 条记录使用。\n删除后这些记录仍保留该支付方式，只是选择列表里不再显示。\n仍要删除吗？",{p:payLabel(code),n})))return;
  pays=pays.filter(x=>x!==code);saveLists();after()}
-function payWidget(box,st){
+function payWidget(box,st,withDate){
  box.textContent="";
  const sg=mk("div","sg");
  [[false,t("未支付")],[true,t("已支付")]].forEach(([v,lb])=>{const b=mk("button",st.paid===v?"on":"",lb);
-  b.onclick=()=>{st.paid=v;if(!v)st.method="";payWidget(box,st)};sg.append(b)});
+  b.onclick=()=>{st.paid=v;if(!v){st.method="";st.date=""}else if(withDate&&!st.date)st.date=today();payWidget(box,st,withDate)};sg.append(b)});
  box.append(sg);
  if(st.paid){const cb=mk("div","cats");cb.style.marginTop="8px";box.append(cb);
   const L=[...pays];if(st.method&&!L.includes(st.method))L.push(st.method);
-  chips(cb,L,n=>n===st.method,(n,isNew)=>{if(isNew){const c=payCode(n);if(!c)return;if(!pays.includes(c)){pays.push(c);saveLists()}n=c}st.method=n;payWidget(box,st)},
-   n=>removePay(n,()=>{if(st.method===n)st.method="";payWidget(box,st)}),t("+ 新增支付方式"),t("新支付方式名称"),20,"",payLabel,true);
-  box.append(mk("div","hint",t("长按支付方式可删除")))}}
-let pyGroup=null,pyState=null;
-function openPay(g){pyGroup=g;const m=payOf(g);pyState={paid:!!m,method:m};$("py-warn").hidden=true;payWidget($("py-box"),pyState);$("pydlg").showModal()}
+  chips(cb,L,n=>n===st.method,(n,isNew)=>{if(isNew){const c=payCode(n);if(!c)return;if(!pays.includes(c)){pays.push(c);saveLists()}n=c}st.method=n;payWidget(box,st,withDate)},
+   n=>removePay(n,()=>{if(st.method===n)st.method="";payWidget(box,st,withDate)}),t("+ 新增支付方式"),t("新支付方式名称"),20,"",payLabel,true);
+  box.append(mk("div","hint",t("长按支付方式可删除")));
+  if(withDate){const di=document.createElement("input");di.type="date";di.value=st.date||today();st.date=di.value;di.onchange=()=>{st.date=di.value};box.append(mk("label","",t("支付日期")),di)}}}
+let pyGroup=null,pyState=null,pyDate=false;
+function openPay(g){pyGroup=g;pyDate=g.type==="in";const m=payOf(g);pyState={paid:!!m,method:m,date:payDateOf(g)};$("py-warn").hidden=true;payWidget($("py-box"),pyState,pyDate);$("pydlg").showModal()}
 $("py-cancel").onclick=()=>$("pydlg").close();
 $("py-ok").onclick=()=>{if(pyState.paid&&!pyState.method){$("py-warn").textContent=t("请选择支付方式");$("py-warn").hidden=false;return}
- const now=Date.now(),v=pyState.paid?pyState.method:"";pyGroup.recs.forEach(r=>{r.pay=v;r.updated_at=now});persist();$("pydlg").close();renderPage()};
+ const now=Date.now(),v=payString(pyState,pyDate);pyGroup.recs.forEach(r=>{r.pay=v;r.updated_at=now});persist();$("pydlg").close();renderPage()};
 function drawPm(){const b=$("pm-list");b.textContent="";
  pays.forEach(c=>{const x=mk("button","",payLabel(c)+"  ✕");x.onclick=()=>removePay(c,drawPm);b.append(x)});
  if(!pays.length)b.append(mk("div","hint",t("还没有支付方式")))}
@@ -840,7 +875,8 @@ function parseRoute(raw){raw=String(raw||"");if(prCache.has(raw))return prCache.
  const mk=s.match(/(\d+(?:[.,]\d+)?)\s*km\b/i);if(mk){km=parseFloat(mk[1].replace(",","."));s=s.replace(mk[0]," ")}
  const mt=s.match(/(?:^|[\s\-–—])([公私])\s*$/);if(mt){kind=mt[1]==="公"?"biz":"priv";s=s.slice(0,mt.index)}
  s=s.trim().replace(/^(?:从|von\s)\s*/i,"");
- const stops=s.split(/\s*(?:到|去|至|→|->|=>|>|–|—|-|~)\s*|(?<=\s)(?:nach|bis)(?=\s)/i).map(x=>x.trim().replace(/\s*(?:拿货|取货|送货|收货|取|拿|送)$/,"").trim()).filter(Boolean);
+ const arrow=s.includes(" → ");
+ const stops=(arrow?s.split(" → ").map(x=>x.trim()):s.split(/\s*(?:到|去|至|→|->|=>|>|–|—|-|~)\s*|(?<=\s)(?:nach|bis)(?=\s)/i).map(x=>x.trim().replace(/\s*(?:拿货|取货|送货|收货|取|拿|送)$/,"").trim())).filter(Boolean);
  const out={stops,kind,km};prCache.set(raw,out);return out}
 const placeKey=p=>{p=String(p).toLowerCase().replace(/\s+/g,"").replace(/^回/,"");return(p==="家里"||p==="home"||p==="zuhause")?"家":p};
 /* 历史里找起点、终点相同（或反向）的行程，取最常见的公里数 */
@@ -866,7 +902,7 @@ function renderTrips(){
    const h=mk("div","day");h.append(mk("span","",fmtDay(x.date,LANG)),mk("span","",day>0?fq(rnd(day))+" km":""));el.append(h)}
   const b=mk("div","item");
   b.innerHTML='<div class="c"><div></div><div class="n"></div></div><div class="amt"></div>';
-  b.querySelector(".c div").textContent=x.route||t("（未填路线）");
+  b.querySelector(".c div").textContent=routeDisp(x.route,LANG)||t("（未填路线）");
   const parts=[t(x.kind==="biz"?"公":"私")];if(x.start!=null||x.end!=null)parts.push(odo(x.start,LANG)+" → "+odo(x.end,LANG));if(x.party)parts.push(x.party);if(x.note)parts.push(x.note);
   const ne=b.querySelector(".n");ne.textContent=parts.join(" · ");ne.style.whiteSpace="normal";
   const am=b.querySelector(".amt");am.textContent=x.km!=null?fq(x.km)+" km":"–";am.className="amt"+(x.kind==="priv"?" zero":"");
@@ -875,9 +911,10 @@ $("tprev").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(
 $("tnext").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(y,m,1);tym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderTrips()};
 $("addt").onclick=()=>openTrip();
 function setKind(k){tkind=k;document.querySelectorAll("#td-kind button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))}
-let kindTouched=false,kmAuto="",rtTimer=null;
+let kindTouched=false,kmAuto="",rtTimer=null,routeTouched=false,lookSeq=0;
 document.querySelectorAll("#td-kind button").forEach(b=>b.onclick=()=>{kindTouched=true;setKind(b.dataset.k)});
 function prevEnd(date){const L=trips.filter(x=>x.end!=null&&(!editTrip||x.id!==editTrip.id)&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);return L[0]?L[0].end:null}
+function prevTrip(date){const L=trips.filter(x=>(!editTrip||x.id!==editTrip.id)&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);return L[0]||null}
 function tripCalc(){
  const S=evalNum($("td-start").value),E=evalNum($("td-end").value),K=evalNum($("td-km").value);
  if([S,E,K].some(v=>Number.isNaN(v)))return{bad:true};
@@ -892,8 +929,69 @@ function updCalc(){const c=tripCalc(),el=$("td-calc");
  if(c.bad){el.textContent=t("无法识别的数字或算式");el.style.color="var(--out)";return}
  el.textContent=[c.hint,c.warn].filter(Boolean).join("　");el.style.color=(c.warn?"var(--out)":"")}
 ["td-start","td-end","td-km"].forEach(id=>$(id).addEventListener("input",updCalc));
-$("td-date").addEventListener("change",()=>{});
 $("td-prev").onclick=()=>{const v=prevEnd($("td-date").value||today());if(v!=null){$("td-start").value=String(v);updCalc()}};
+
+/* ---- 预设地点：家、公司、供应商、顾客（地址取自各自的信息页） ---- */
+const PHOME="家",POFFICE="公司";
+const placeName=n=>n===PHOME||n===POFFICE?t(n):n;
+const routeDisp=(rt,l)=>String(rt||"").includes(" → ")?String(rt).split(" → ").map(p=>p===PHOME||p===POFFICE?tr(l,p):p).join(" → "):String(rt||"");
+const dk=(a,b)=>placeKey(a)+"→"+placeKey(b);
+function fillPlace(sel){sel.textContent="";
+ const add=(par,v,l)=>{const o=document.createElement("option");o.value=v;o.textContent=l;par.append(o)};
+ const grp=(label,list,pre)=>{if(!list.length)return;const g=document.createElement("optgroup");g.label=label;list.forEach(n=>add(g,pre+n,n));sel.append(g)};
+ add(sel,"","–");
+ const g0=document.createElement("optgroup");g0.label=t("常用地点");add(g0,"h",t("家"));add(g0,"o",t("公司"));sel.append(g0);
+ grp(t("供应商"),sups.map(x=>x.name).sort((a,b)=>a.localeCompare(b)),"s:");
+ grp(t("顾客"),custs.map(x=>x.name).sort((a,b)=>a.localeCompare(b)),"c:");
+ add(sel,"__x",t("其他地点…"))}
+function endpoint(w){const v=$("td-"+w).value,tx=$("td-"+w+"-t").value.trim();
+ if(v==="h")return{name:PHOME,addr:places.home,kind:"home"};
+ if(v==="o")return{name:POFFICE,addr:places.office,kind:"office"};
+ if(v.startsWith("s:")){const n=v.slice(2),x=sups.find(y=>y.name===n);return{name:n,addr:x?x.addr:"",kind:"s"}}
+ if(v.startsWith("c:")){const n=v.slice(2),x=custs.find(y=>y.name===n);return{name:n,addr:x?x.addr:"",kind:"c"}}
+ if(v==="__x"&&tx)return{name:tx.slice(0,40),addr:tx,kind:"x"};
+ return null}
+function setEnd(w,name){let v="__x",tx=name;
+ if(name===PHOME){v="h";tx=""}else if(name===POFFICE){v="o";tx=""}
+ else if(custs.some(x=>x.name===name)){v="c:"+name;tx=""}else if(sups.some(x=>x.name===name)){v="s:"+name;tx=""}
+ $("td-"+w).value=v;$("td-"+w+"-t").value=tx;$("td-"+w+"-t").hidden=v!=="__x"}
+async function lookupKm(a,b,force){
+ const el=$("td-dist"),kmEl=$("td-km");
+ if(!a.addr||!b.addr){el.textContent=t("还没有「{n}」的地址，填写后可自动获取距离",{n:placeName(!a.addr?a.name:b.name)});return}
+ if(!S.token){el.textContent=t("登录账号后才能自动获取距离");return}
+ const seq=++lookSeq;el.textContent=t("正在从地图获取距离…");
+ try{const rr=await api("/route",{from:a.addr,to:b.addr});if(seq!==lookSeq)return;
+  const user=kmEl.value.trim()&&kmEl.value!==kmAuto;
+  if(user&&!force){el.textContent=t("地图建议 {k} km（没有覆盖你填写的数字）",{k:fq(rr.km)});return}
+  kmEl.value=String(rr.km);kmAuto=kmEl.value;updCalc();
+  el.textContent=t(rr.source==="google"?"Google 地图：{k} km":"地图（OpenStreetMap）：{k} km",{k:fq(rr.km)})}
+ catch(e){if(seq!==lookSeq)return;el.textContent=t("无法获取距离：{e}",{e:e.message})}}
+function autoKm(a,b){
+ const kmEl=$("td-km"),el=$("td-dist");el.textContent="";$("td-auto").textContent="";
+ const empty=!kmEl.value.trim()||kmEl.value===kmAuto;if(!empty)return;
+ if(placeKey(a.name)===placeKey(b.name))return;
+ const k1=dist[dk(a.name,b.name)],k2=dist[dk(b.name,a.name)];
+ if(k1||k2){kmEl.value=String(k1||k2);kmAuto=kmEl.value;el.textContent=t("预设距离：{k} km",{k:fq(k1||k2)})+(k1?"":t("（反向）"));updCalc();return}
+ const h=histMatch([a.name,b.name],editTrip?editTrip.id:null);
+ if(h){kmEl.value=String(h.t.km);kmAuto=kmEl.value;
+  $("td-auto").textContent=t("已按历史行程「{r}」自动填写：{k} km（{d}）",{r:routeDisp(h.t.route,LANG).slice(0,30),k:fq(h.t.km),d:fmtDay(h.t.date,LANG)})+(h.rev?t("（反向）"):"");updCalc();return}
+ lookupKm(a,b,false)}
+function epChanged(){
+ lookSeq++;
+ ["from","to"].forEach(w=>{$("td-"+w+"-t").hidden=$("td-"+w).value!=="__x"});
+ const a=endpoint("from"),b=endpoint("to");
+ if(!a||!b){$("td-dist").textContent="";return}
+ if(!routeTouched){$("td-route").value=(a.name+" → "+b.name).slice(0,60);routeInfo(false)}
+ const pa=(b.kind==="s"||b.kind==="c")?b.name:((a.kind==="s"||a.kind==="c")?a.name:"");$("td-party").value=pa;
+ if(!kindTouched&&(a.kind==="s"||a.kind==="c"||b.kind==="s"||b.kind==="c"))setKind("biz");
+ autoKm(a,b)}
+["td-from","td-to"].forEach(id=>$(id).addEventListener("change",epChanged));
+["td-from-t","td-to-t"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(rtTimer);rtTimer=setTimeout(epChanged,400)}));
+$("td-fetch").onclick=()=>{const a=endpoint("from"),b=endpoint("to");if(!a||!b){$("td-dist").textContent=t("先选择出发地和目的地");return}lookupKm(a,b,true)};
+$("tplaces").onclick=()=>{$("pl-home").value=places.home;$("pl-office").value=places.office;$("pldlg").showModal()};
+$("pl-cancel").onclick=()=>$("pldlg").close();
+$("pl-ok").onclick=()=>{places={home:$("pl-home").value.trim().slice(0,200),office:$("pl-office").value.trim().slice(0,200)};saveLists();$("pldlg").close()};
+
 function routeInfo(auto){
  const pr=parseRoute($("td-route").value),det=$("td-detect"),au=$("td-auto");au.textContent="";
  det.textContent=pr.stops.length>=3?t("检测到 {n} 段：{r}",{n:pr.stops.length-1,r:pr.stops.join(" → ")}):pr.stops.length===2?t("检测到：{a} → {b}",{a:pr.stops[0],b:pr.stops[1]}):pr.stops.length===1?t("检测到地点：{a}",{a:pr.stops[0]}):"";
@@ -902,25 +1000,32 @@ function routeInfo(auto){
  if(pr.kind)setKind(pr.kind);
  if(pr.km!=null&&kmEmpty){kmEl.value=String(pr.km);kmAuto=""}
  else if(pr.stops.length>=1&&pr.stops.length<=2&&kmEmpty){
-  const h=histMatch(pr.stops,editTrip?editTrip.id:null);
-  if(h){kmEl.value=String(h.t.km);kmAuto=kmEl.value;if(!kindTouched&&!pr.kind)setKind(h.t.kind);if(h.t.party&&!$("td-party").value)$("td-party").value=h.t.party;
-   au.textContent=t("已按历史行程「{r}」自动填写：{k} km（{d}）",{r:h.t.route.slice(0,30),k:fq(h.t.km),d:fmtDay(h.t.date,LANG)})+(h.rev?t("（反向）"):"")}
+  const k1=pr.stops.length===2?(dist[dk(pr.stops[0],pr.stops[1])]||dist[dk(pr.stops[1],pr.stops[0])]):0;
+  const h=k1?null:histMatch(pr.stops,editTrip?editTrip.id:null);
+  if(k1){kmEl.value=String(k1);kmAuto=kmEl.value;$("td-dist").textContent=t("预设距离：{k} km",{k:fq(k1)})}
+  else if(h){kmEl.value=String(h.t.km);kmAuto=kmEl.value;if(!kindTouched&&!pr.kind)setKind(h.t.kind);if(h.t.party&&!$("td-party").value)$("td-party").value=h.t.party;
+   au.textContent=t("已按历史行程「{r}」自动填写：{k} km（{d}）",{r:routeDisp(h.t.route,LANG).slice(0,30),k:fq(h.t.km),d:fmtDay(h.t.date,LANG)})+(h.rev?t("（反向）"):"")}
   else if(kmEl.value&&kmEl.value===kmAuto){kmEl.value="";kmAuto=""}}
  else if(kmEl.value&&kmEl.value===kmAuto){kmEl.value="";kmAuto=""}
  updCalc()}
-$("td-route").addEventListener("input",()=>{clearTimeout(rtTimer);rtTimer=setTimeout(()=>routeInfo(true),250)});
+$("td-route").addEventListener("input",()=>{routeTouched=true;clearTimeout(rtTimer);rtTimer=setTimeout(()=>routeInfo(true),250)});
 $("td-route").addEventListener("change",()=>{clearTimeout(rtTimer);routeInfo(true)});
 /* 一条路线有 3 个以上地点：拆成多段，每段按历史填写公里数，里程表读数依次接上 */
 function splitTrip(pr,date,c){
  const now=Date.now(),party=$("td-party").value,note=$("td-note").value.trim(),base=newId();let run=c.s!=null?c.s:prevEnd(date),made=0,filled=0;
- for(let i=0;i<pr.stops.length-1;i++){const a=pr.stops[i],b=pr.stops[i+1],h=histMatch([a,b],null),km=h?h.t.km:null,st=run,en=(st!=null&&km!=null)?rnd(st+km):null;
+ for(let i=0;i<pr.stops.length-1;i++){const a=pr.stops[i],b=pr.stops[i+1],pk=dist[dk(a,b)]||dist[dk(b,a)],h=pk?null:histMatch([a,b],null),km=pk||(h?h.t.km:null),st=run,en=(st!=null&&km!=null)?rnd(st+km):null;
   if(km!=null)filled++;
   trips.push(normTrip({id:base+i,date,route:a+" → "+b,kind:pr.kind?pr.kind:(kindTouched?tkind:(h?h.t.kind:tkind)),km,start:st,end:en,party:i===pr.stops.length-2?party:"",note:i===0?note:"",updated_at:now}));
   run=en;made++}
  lastKind=pr.kind||tkind;tym=date.slice(0,7);persistTrips();$("tdlg").close();render();
  alert(t("已拆分成 {n} 条行程，其中 {m} 条按历史填写了公里数",{n:made,m:filled}))}
-function openTrip(x){editTrip=x||null;kindTouched=false;kmAuto="";$("td-title").textContent=x?t("行程"):t("新增行程");
+function openTrip(x){editTrip=x||null;kindTouched=false;kmAuto="";lookSeq++;$("td-title").textContent=x?t("行程"):t("新增行程");
  $("td-date").value=x?x.date:(tym===today().slice(0,7)?today():tym+"-01");
+ fillPlace($("td-from"));fillPlace($("td-to"));["from","to"].forEach(w=>{$("td-"+w+"-t").value="";$("td-"+w+"-t").hidden=true});$("td-dist").textContent="";$("td-auto").textContent="";
+ let arrow=false;
+ if(x){const ps=parseRoute(x.route);if(String(x.route).includes(" → ")&&ps.stops.length===2){setEnd("from",ps.stops[0]);setEnd("to",ps.stops[1]);arrow=true}}
+ else{const pt=prevTrip($("td-date").value);if(pt&&String(pt.route).includes(" → ")){const ps=parseRoute(pt.route);if(ps.stops.length>=2)setEnd("from",ps.stops[ps.stops.length-1])}}
+ routeTouched=!!x&&!arrow;
  $("td-route").value=x?x.route:"";setKind(x?x.kind:lastKind);
  const pe=x?null:prevEnd($("td-date").value);
  $("td-start").value=x?(x.start==null?"":String(x.start)):(pe==null?"":String(pe));
@@ -929,7 +1034,7 @@ function openTrip(x){editTrip=x||null;kindTouched=false;kmAuto="";$("td-title").
  const names=[...new Set([...custs.map(c=>c.name),...sups.map(c=>c.name)])].sort((a,b)=>a.localeCompare(b));if(x&&x.party&&!names.includes(x.party))names.push(x.party);
  names.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=x?x.party:"";
  $("td-note").value=x?x.note:"";$("td-warn").hidden=true;$("td-del").hidden=!x;
- const dl=$("td-routes");dl.textContent="";[...new Set(trips.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(y=>y.route).filter(Boolean))].slice(0,150).forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)});
+ const dl=$("td-routes");dl.textContent="";[...new Set(trips.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(y=>y.route).filter(Boolean))].slice(0,150).forEach(n=>{const o=document.createElement("option");o.value=routeDisp(n,LANG);dl.append(o)});
  updCalc();routeInfo(false);$("tdlg").showModal()}
 function tw(x){$("td-warn").textContent=x;$("td-warn").hidden=false}
 $("td-cancel").onclick=()=>$("tdlg").close();
@@ -942,9 +1047,11 @@ $("td-ok").onclick=()=>{const c=tripCalc();
   if(!editTrip&&pr.stops.length>=3&&confirm(t("这条路线有 {n} 段。拆分成 {n} 条行程，并按历史自动填写公里数吗？\n\n取消 = 按一条行程保存",{n:pr.stops.length-1}))){splitTrip(pr,date,c);return}}
  const rec=normTrip({id:editTrip?editTrip.id:newId(),date,route,kind:tkind,km:c.k,start:c.s,end:c.e,party:$("td-party").value,note:$("td-note").value.trim(),updated_at:Date.now()});
  if(editTrip)trips=trips.map(x=>x.id===editTrip.id?rec:x);else trips.push(rec);
+ {const a=endpoint("from"),b=endpoint("to");if(a&&b&&c.k>0&&placeKey(a.name)!==placeKey(b.name)){dist[dk(a.name,b.name)]=Math.round(c.k*10)/10;saveLists()}}
  lastKind=tkind;tym=date.slice(0,7);persistTrips();$("tdlg").close();render()};
 $("td-del").onclick=()=>{if(!confirm(t("删除这条行程？")))return;const id=editTrip.id;
  tomb=tomb.filter(z=>z.id!==id);tomb.push({id,updated_at:Date.now()});saveT();trips=trips.filter(x=>x.id!==id);persistTrips();$("tdlg").close();render()};
+
 $("trate").onclick=()=>{$("km-rate").value=kmRate>0?kmRate:"";$("kmdlg").showModal()};
 $("km-cancel").onclick=()=>$("kmdlg").close();
 $("km-ok").onclick=()=>{const v=parseFloat(String($("km-rate").value).replace(",","."));kmRate=v>=0?rnd(v):0;saveLists();$("kmdlg").close();render()};
@@ -962,7 +1069,7 @@ function exportTrips(month,fmt,xl){
  const kl=x=>E(x.kind==="biz"?"公":"私"),mLabel=fmtMonth(month,xl),base=(de?"Fahrtenbuch-":"行车记录-")+month;
  if(fmt==="csv"){
   const rows=[[E("行车记录"),mLabel],[],[E("日期"),E("路线"),E("类型"),E("起点读数"),E("终点读数"),E("公里"),E("顾客/供应商"),E("备注")]];
-  L.forEach(x=>rows.push([fmtDate(x.date,xl),x.route,kl(x),x.start==null?"":x.start,x.end==null?"":x.end,x.km==null?"":x.km,x.party,x.note]));
+  L.forEach(x=>rows.push([fmtDate(x.date,xl),routeDisp(x.route,xl),kl(x),x.start==null?"":x.start,x.end==null?"":x.end,x.km==null?"":x.km,x.party,x.note]));
   rows.push([],[E("公里 · 公"),biz],[E("公里 · 私"),priv],[E("公里 · 合计"),rnd(biz+priv)]);
   if(kmRate>0)rows.push([],[E("每公里单价"),kmRate],[E("费用 · 公"),c2(biz*kmRate)],[E("费用 · 私"),c2(priv*kmRate)],[E("费用 · 合计"),c2((biz+priv)*kmRate)]);
   shareFile(base+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8");return}
@@ -970,7 +1077,7 @@ function exportTrips(month,fmt,xl){
  if(kmRate>0)totals.push([E("每公里单价"),eur(kmRate,xl)],[E("费用 · 公"),eur(c2(biz*kmRate),xl)],[E("费用 · 私"),eur(c2(priv*kmRate),xl)],[E("费用 · 合计"),eur(c2((biz+priv)*kmRate),xl)]);
  const m={title:E("Lofla 行车记录"),meta:[E("月份：")+mLabel],
   cols:[{h:E("日期"),w:60},{h:E("路线"),w:96},{h:E("类型"),w:64},{h:E("起点"),w:60},{h:E("终点"),w:60},{h:E("公里"),w:38,align:"r"},{h:E("往来方"),w:70},{h:E("备注"),w:67}],
-  rows:L.map(x=>[fmtDate(x.date,xl),x.route,kl(x),odo(x.start,xl),odo(x.end,xl),x.km==null?"":fnum(x.km,xl),x.party,x.note]),
+  rows:L.map(x=>[fmtDate(x.date,xl),routeDisp(x.route,xl),kl(x),odo(x.start,xl),odo(x.end,xl),x.km==null?"":fnum(x.km,xl),x.party,x.note]),
   totals,summary:E("共 {n} 段行程",{n:L.length}),summary2:unk?E("{n} 段没有公里数",{n:unk}):""};
  try{shareFile(base+".pdf",makePDF(m,xl),"application/pdf")}catch(e){alert(t("生成 PDF 失败：{e}",{e}))}}
 
@@ -1181,8 +1288,8 @@ $("x-go").onclick=()=>{const m=$("x-month").value,c=$("x-cust").value||null,f=$(
 $("exp-csv").onclick=()=>{if(!data.length){alert(t("还没有数据可导出"));return}
  const xl=LS.get("stock_xlang","de")==="zh"?"zh":"de",de=xl==="de",E=(k,v)=>tr(xl,k,v);
  const ty=r=>r.type==="in"?(de?"Wareneingang":"进货"):(de?"Warenausgang":"出货");
- const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态"),E("支付"),E("送达时间")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
-  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):"",r.pay?payLabelX(r.pay,xl):"",fmtDTfull(stTime(r),xl)]));
+ const rows=[[E("日期"),de?"Typ":"类型",E("商品名称"),E("顾客/供应商"),E("数量"),E("单位"),E("备注"),E("状态"),E("支付"),E("送达时间"),E("支付日期")]].concat([...data].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)
+  .map(r=>[fmtDate(r.date,xl),ty(r),r.item,r.cust||"",r.qty,r.unit,r.note||"",r.type==="out"?(pillOf(dq(r),r.qty)==="all"?E("已送达"):dq(r)>0?csvNum(dq(r),xl):""):"",r.pay?payLabelX(payMethod(r.pay),xl):"",fmtDTfull(stTime(r),xl),payDateV(r.pay)?fmtDate(payDateV(r.pay),xl):""]));
  shareFile((de?"lofla-Lagerbuch-":"lofla库存本-")+today()+".csv","\ufeff"+rows.map(r=>csvRow(r,xl)).join("\r\n"),"text/csv;charset=utf-8")};
 function parseCSV(text,sep){const out=[];let row=[],f="",inq=false;for(let i=0;i<text.length;i++){const c=text[i];
  if(inq){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
@@ -1199,7 +1306,7 @@ $("imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
  rows.forEach(({x,d,n})=>{const it=x[2].trim().slice(0,60),un=x[5].trim().slice(0,12),cu=(x[3]||"").trim().slice(0,40),ty=(x[1]==="进货"||x[1]==="Wareneingang")?"in":"out";
   if(!items.includes(it))items.push(it);if(!units.includes(un))units.push(un);
   data.push({id:newId(),updated_at:Date.now(),date:d,type:ty,item:it,cust:cu,qty:rnd(n),unit:un,note:(x[6]||"").slice(0,200),status:ty==="out"?(["已送达","Geliefert"].includes((x[7]||"").trim())?"delivered":stSan(String(x[7]||"").trim().replace(",","."))):"",pay:payCode(x[8])});
-  {const rec=data[data.length-1],tm=parseDT(x[9]);if(tm&&rec.type==="out"&&stBase(rec))rec.status=stBase(rec)+"@"+tm}});
+  {const rec=data[data.length-1],tm=parseDT(x[9]);if(tm&&rec.type==="out"&&stBase(rec))rec.status=stBase(rec)+"@"+tm;const pdt=normDate(x[10]);if(pdt&&rec.pay&&rec.type==="in")rec.pay=payMethod(rec.pay)+"@"+pdt}});
  ensureCusts();saveLists();persist();render()};r.readAsText(f);e.target.value=""};
 
 /* ---------- 月度汇总 ---------- */
@@ -1308,14 +1415,14 @@ function mergeIn(list,pulled){let ch=false,ct=false;const m=new Map(data.map(r=>
  if(ch){data=[...m.values()];persistRaw()}if(ct){trips=[...tmap.values()];LS.set("stock_trips",trips)}return ch||ct}
 function applySettings(rs,first){
  if(!rs||!rs.data)return;const d=rs.data;
- const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open,rm=normMeta(d.imeta),rord=okA(d.iorder,500,60),hasM=!!d.imeta,hasR=Array.isArray(d.iorder),rk=Number(d.kmrate),hasK=d.kmrate!=null&&rk>=0;
+ const ru=okA(d.units,200,12),ri=okA(d.items,200,60),rc=normC(d.custs),rs2=normC(d.sups),rp=okA(d.pays,30,30),ro=normOpen(d.open),hasP=Array.isArray(d.pays),hasO=!!d.open,rm=normMeta(d.imeta),rord=okA(d.iorder,500,60),hasM=!!d.imeta,hasR=Array.isArray(d.iorder),rk=Number(d.kmrate),hasK=d.kmrate!=null&&rk>=0,rpl=d.places&&typeof d.places==="object"?{home:String(d.places.home||"").slice(0,200),office:String(d.places.office||"").slice(0,200)}:null,rdi=normDist(d.dist),hasD=!!d.dist;
  if(first){const u=(a,b)=>[...new Set(a.concat(b))];units=u(units,ru);items=u(items,ri);
   const have=new Set(custs.map(c=>c.name));custs=custs.concat(rc.filter(c=>!have.has(c.name)));
   const hs=new Set(sups.map(c=>c.name));sups=sups.concat(rs2.filter(c=>!hs.has(c.name)));
-  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);itemMeta=Object.assign({},rm,itemMeta);itemOrder=[...new Set(itemOrder.concat(rord))];if(!kmRate&&hasK)kmRate=rk;S.setAt=Date.now()}
- else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;if(hasM)itemMeta=rm;if(hasR)itemOrder=rord;if(hasK)kmRate=rk;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
+  pays=[...new Set(pays.concat(rp))];opening=Object.assign({},ro,opening);itemMeta=Object.assign({},rm,itemMeta);itemOrder=[...new Set(itemOrder.concat(rord))];if(!kmRate&&hasK)kmRate=rk;if(rpl){if(!places.home)places.home=rpl.home;if(!places.office)places.office=rpl.office}dist=Object.assign({},rdi,dist);S.setAt=Date.now()}
+ else if(rs.updated_at>(S.setAt||0)){units=ru;items=ri;custs=rc;sups=rs2;if(hasP)pays=rp;if(hasO)opening=ro;if(hasM)itemMeta=rm;if(hasR)itemOrder=rord;if(hasK)kmRate=rk;if(rpl)places=rpl;if(hasD)dist=rdi;S.setAt=rs.updated_at;S.setPushed=rs.updated_at}
  else return;
- LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);LS.set("stock_kmrate",kmRate)}
+ LS.set("stock_units",units);LS.set("stock_items",items);LS.set("stock_custs",custs);LS.set("stock_sups",sups);LS.set("stock_pays",pays);LS.set("stock_open",opening);LS.set("stock_imeta",itemMeta);LS.set("stock_iorder",itemOrder);LS.set("stock_kmrate",kmRate);LS.set("stock_places",places);LS.set("stock_dist",dist)}
 async function doSync(manual){
  if(!S.token||syncing)return;syncing=true;syncMsg="同步中…";updateSyncUI();
  try{
@@ -1332,7 +1439,7 @@ async function doSync(manual){
   const tsent=tomb.slice();
   const out=dirty.concat(tsent.map(z=>({id:String(z.id),deleted:true,updated_at:z.updated_at})));
   const setDirty=(S.setAt||0)>(S.setPushed||0);
-  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening,imeta:itemMeta,iorder:itemOrder,kmrate:kmRate},updated_at:S.setAt}:null;
+  const setObj=setDirty?{data:{units,items,custs,sups,pays,open:opening,imeta:itemMeta,iorder:itemOrder,kmrate:kmRate,places,dist},updated_at:S.setAt}:null;
   for(let i=0;i<Math.max(1,Math.ceil(out.length/100));i++){
    const chunk=out.slice(i*100,i*100+100);
    if(!chunk.length&&!(i===0&&setObj))break;
