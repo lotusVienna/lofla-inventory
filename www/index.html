@@ -121,7 +121,8 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
 <dialog id="tdlg" class="fx"><div class="dbody">
 <div id="td-title" style="font-weight:700;font-size:17px;margin-bottom:4px"></div>
 <label>日期</label><input id="td-date" type="date">
-<label>路线说明</label><input id="td-route" type="text" maxlength="60" placeholder="如 公司到海洋拿货">
+<label>路线说明</label><input id="td-route" type="text" maxlength="60" list="td-routes" autocomplete="off" placeholder="如 公司到海洋拿货"><datalist id="td-routes"></datalist>
+<div id="td-detect" class="hint"></div><div id="td-auto" class="hint" style="color:var(--in)"></div>
 <label>类型</label><div class="sg" id="td-kind"><button data-k="biz" class="on">公</button><button data-k="priv">私</button></div>
 <label>起点里程表读数</label><div style="display:flex;gap:8px"><input id="td-start" type="text" autocomplete="off"><button class="mb" id="td-prev" style="width:104px;font-size:13px">接上一段</button></div>
 <label>终点里程表读数</label><input id="td-end" type="text" autocomplete="off">
@@ -320,7 +321,10 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","行车":"Fahrten","+ 新增行程":"+ Neue Fahrt","本月行车":"Fahrten diesen Monat","公 {a} km · 私 {b} km":"Betrieblich {a} km · Privat {b} km","{n} 段没有公里数":"Ohne Kilometer: {n}",
+"备注":"Bemerkung","检测到：{a} → {b}":"Erkannt: {a} → {b}","检测到 {n} 段：{r}":"{n} Etappen erkannt: {r}","检测到地点：{a}":"Ort erkannt: {a}",
+"已按历史行程「{r}」自动填写：{k} km（{d}）":"Aus früherer Fahrt „{r}“ übernommen: {k} km ({d})","（反向）":" (Gegenrichtung)",
+"这条路线有 {n} 段。拆分成 {n} 条行程，并按历史自动填写公里数吗？\n\n取消 = 按一条行程保存":"Diese Strecke hat {n} Etappen. In {n} Fahrten aufteilen und Kilometer aus dem Verlauf übernehmen?\n\nAbbrechen = als eine Fahrt speichern",
+"已拆分成 {n} 条行程，其中 {m} 条按历史填写了公里数":"In {n} Fahrten aufgeteilt, bei {m} wurden die Kilometer aus dem Verlauf übernommen","行车":"Fahrten","+ 新增行程":"+ Neue Fahrt","本月行车":"Fahrten diesen Monat","公 {a} km · 私 {b} km":"Betrieblich {a} km · Privat {b} km","{n} 段没有公里数":"Ohne Kilometer: {n}",
 "费用：公 {a} · 私 {b} · 合计 {c}（每公里 {r}）":"Kosten: betrieblich {a} · privat {b} · gesamt {c} (je km {r})","还没有设置每公里单价":"Kilometersatz noch nicht festgelegt",
 "设置每公里单价":"Kilometersatz festlegen","导出行车记录":"Fahrtenbuch exportieren","每公里单价（€）":"Satz pro Kilometer (€)","用于计算行车费用：公里数 × 单价，公和私各自算出费用。":"Zur Kostenberechnung: Kilometer × Satz, getrennt für betrieblich und privat.",
 "这个月还没有行程<br>点上面的「+ 新增行程」开始":"Noch keine Fahrten in diesem Monat<br>Oben auf „+ Neue Fahrt“ tippen","新增行程":"Neue Fahrt","行程":"Fahrt","路线说明":"Strecke","如 公司到海洋拿货":"z. B. Büro – Großmarkt Abholung",
@@ -828,6 +832,25 @@ function evalNum(x){x=String(x==null?"":x).trim();if(!x)return null;
  x=x.replace(/\s+/g,"").replace(/,/g,".").replace(/[×xX]/g,"*").replace(/÷/g,"/");
  if(!/^[0-9+\-*/().]+$/.test(x))return NaN;
  try{const v=Function('"use strict";return ('+x+')')();return isFinite(v)?rnd(v):NaN}catch(e){return NaN}}
+/* 路线按你的写法解析：「公司到海洋拿货」「公司-海洋-回家」「从公司到gmz 12km」「家到1040送货-公」 */
+const prCache=new Map();
+function parseRoute(raw){raw=String(raw||"");if(prCache.has(raw))return prCache.get(raw);
+ let s=raw.trim(),kind=null,km=null;
+ s=s.replace(/^\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}月\d{1,2}[号日]?)\s*/,"");
+ const mk=s.match(/(\d+(?:[.,]\d+)?)\s*km\b/i);if(mk){km=parseFloat(mk[1].replace(",","."));s=s.replace(mk[0]," ")}
+ const mt=s.match(/(?:^|[\s\-–—])([公私])\s*$/);if(mt){kind=mt[1]==="公"?"biz":"priv";s=s.slice(0,mt.index)}
+ s=s.trim().replace(/^(?:从|von\s)\s*/i,"");
+ const stops=s.split(/\s*(?:到|去|至|→|->|=>|>|–|—|-|~)\s*|(?<=\s)(?:nach|bis)(?=\s)/i).map(x=>x.trim().replace(/\s*(?:拿货|取货|送货|收货|取|拿|送)$/,"").trim()).filter(Boolean);
+ const out={stops,kind,km};prCache.set(raw,out);return out}
+const placeKey=p=>{p=String(p).toLowerCase().replace(/\s+/g,"").replace(/^回/,"");return(p==="家里"||p==="home"||p==="zuhause")?"家":p};
+/* 历史里找起点、终点相同（或反向）的行程，取最常见的公里数 */
+function histMatch(stops,exId){
+ if(stops.length<1||stops.length>2)return null;
+ const want=stops.map(placeKey).join("→"),rev=stops.length===2?placeKey(stops[1])+"→"+placeKey(stops[0]):null,d=[],rv=[];
+ trips.forEach(x=>{if(x.id===exId||x.km==null)return;const ps=parseRoute(x.route).stops;if(ps.length<1||ps.length>2)return;const k=ps.map(placeKey).join("→");if(k===want)d.push(x);else if(k===rev)rv.push(x)});
+ const pick=L=>{if(!L.length)return null;const cnt={};L.forEach(x=>{cnt[x.km]=(cnt[x.km]||0)+1});const best=Math.max(...Object.values(cnt));
+  return L.filter(x=>cnt[x.km]===best).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)[0]};
+ let m=pick(d);if(m)return{t:m,rev:false};m=pick(rv);return m?{t:m,rev:true}:null}
 const persistTrips=()=>{LS.set("stock_trips",trips);scheduleSync()};
 function renderTrips(){
  $("tmt").textContent=fmtMonth(tym,LANG);
@@ -852,7 +875,8 @@ $("tprev").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(
 $("tnext").onclick=()=>{const [y,m]=tym.split("-").map(Number);const d=new Date(y,m,1);tym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderTrips()};
 $("addt").onclick=()=>openTrip();
 function setKind(k){tkind=k;document.querySelectorAll("#td-kind button").forEach(b=>b.classList.toggle("on",b.dataset.k===k))}
-document.querySelectorAll("#td-kind button").forEach(b=>b.onclick=()=>setKind(b.dataset.k));
+let kindTouched=false,kmAuto="",rtTimer=null;
+document.querySelectorAll("#td-kind button").forEach(b=>b.onclick=()=>{kindTouched=true;setKind(b.dataset.k)});
 function prevEnd(date){const L=trips.filter(x=>x.end!=null&&(!editTrip||x.id!==editTrip.id)&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);return L[0]?L[0].end:null}
 function tripCalc(){
  const S=evalNum($("td-start").value),E=evalNum($("td-end").value),K=evalNum($("td-km").value);
@@ -870,7 +894,32 @@ function updCalc(){const c=tripCalc(),el=$("td-calc");
 ["td-start","td-end","td-km"].forEach(id=>$(id).addEventListener("input",updCalc));
 $("td-date").addEventListener("change",()=>{});
 $("td-prev").onclick=()=>{const v=prevEnd($("td-date").value||today());if(v!=null){$("td-start").value=String(v);updCalc()}};
-function openTrip(x){editTrip=x||null;$("td-title").textContent=x?t("行程"):t("新增行程");
+function routeInfo(auto){
+ const pr=parseRoute($("td-route").value),det=$("td-detect"),au=$("td-auto");au.textContent="";
+ det.textContent=pr.stops.length>=3?t("检测到 {n} 段：{r}",{n:pr.stops.length-1,r:pr.stops.join(" → ")}):pr.stops.length===2?t("检测到：{a} → {b}",{a:pr.stops[0],b:pr.stops[1]}):pr.stops.length===1?t("检测到地点：{a}",{a:pr.stops[0]}):"";
+ if(!auto)return;
+ const kmEl=$("td-km"),kmEmpty=!kmEl.value.trim()||kmEl.value===kmAuto;
+ if(pr.kind)setKind(pr.kind);
+ if(pr.km!=null&&kmEmpty){kmEl.value=String(pr.km);kmAuto=""}
+ else if(pr.stops.length>=1&&pr.stops.length<=2&&kmEmpty){
+  const h=histMatch(pr.stops,editTrip?editTrip.id:null);
+  if(h){kmEl.value=String(h.t.km);kmAuto=kmEl.value;if(!kindTouched&&!pr.kind)setKind(h.t.kind);if(h.t.party&&!$("td-party").value)$("td-party").value=h.t.party;
+   au.textContent=t("已按历史行程「{r}」自动填写：{k} km（{d}）",{r:h.t.route.slice(0,30),k:fq(h.t.km),d:fmtDay(h.t.date,LANG)})+(h.rev?t("（反向）"):"")}
+  else if(kmEl.value&&kmEl.value===kmAuto){kmEl.value="";kmAuto=""}}
+ else if(kmEl.value&&kmEl.value===kmAuto){kmEl.value="";kmAuto=""}
+ updCalc()}
+$("td-route").addEventListener("input",()=>{clearTimeout(rtTimer);rtTimer=setTimeout(()=>routeInfo(true),250)});
+$("td-route").addEventListener("change",()=>{clearTimeout(rtTimer);routeInfo(true)});
+/* 一条路线有 3 个以上地点：拆成多段，每段按历史填写公里数，里程表读数依次接上 */
+function splitTrip(pr,date,c){
+ const now=Date.now(),party=$("td-party").value,note=$("td-note").value.trim(),base=newId();let run=c.s!=null?c.s:prevEnd(date),made=0,filled=0;
+ for(let i=0;i<pr.stops.length-1;i++){const a=pr.stops[i],b=pr.stops[i+1],h=histMatch([a,b],null),km=h?h.t.km:null,st=run,en=(st!=null&&km!=null)?rnd(st+km):null;
+  if(km!=null)filled++;
+  trips.push(normTrip({id:base+i,date,route:a+" → "+b,kind:pr.kind?pr.kind:(kindTouched?tkind:(h?h.t.kind:tkind)),km,start:st,end:en,party:i===pr.stops.length-2?party:"",note:i===0?note:"",updated_at:now}));
+  run=en;made++}
+ lastKind=pr.kind||tkind;tym=date.slice(0,7);persistTrips();$("tdlg").close();render();
+ alert(t("已拆分成 {n} 条行程，其中 {m} 条按历史填写了公里数",{n:made,m:filled}))}
+function openTrip(x){editTrip=x||null;kindTouched=false;kmAuto="";$("td-title").textContent=x?t("行程"):t("新增行程");
  $("td-date").value=x?x.date:(tym===today().slice(0,7)?today():tym+"-01");
  $("td-route").value=x?x.route:"";setKind(x?x.kind:lastKind);
  const pe=x?null:prevEnd($("td-date").value);
@@ -879,7 +928,9 @@ function openTrip(x){editTrip=x||null;$("td-title").textContent=x?t("行程"):t(
  const sel=$("td-party");sel.textContent="";const o0=document.createElement("option");o0.value="";o0.textContent="–";sel.append(o0);
  const names=[...new Set([...custs.map(c=>c.name),...sups.map(c=>c.name)])].sort((a,b)=>a.localeCompare(b));if(x&&x.party&&!names.includes(x.party))names.push(x.party);
  names.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=x?x.party:"";
- $("td-note").value=x?x.note:"";$("td-warn").hidden=true;$("td-del").hidden=!x;updCalc();$("tdlg").showModal()}
+ $("td-note").value=x?x.note:"";$("td-warn").hidden=true;$("td-del").hidden=!x;
+ const dl=$("td-routes");dl.textContent="";[...new Set(trips.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(y=>y.route).filter(Boolean))].slice(0,150).forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)});
+ updCalc();routeInfo(false);$("tdlg").showModal()}
 function tw(x){$("td-warn").textContent=x;$("td-warn").hidden=false}
 $("td-cancel").onclick=()=>$("tdlg").close();
 $("td-ok").onclick=()=>{const c=tripCalc();
@@ -887,6 +938,8 @@ $("td-ok").onclick=()=>{const c=tripCalc();
  if(c.neg){tw(t("终点读数小于起点读数"));return}
  const date=$("td-date").value||today(),route=$("td-route").value.trim().slice(0,60);
  if(!route&&!(c.k>0)){tw(t("请至少填写路线或公里数"));return}
+ {const pr=parseRoute(route);
+  if(!editTrip&&pr.stops.length>=3&&confirm(t("这条路线有 {n} 段。拆分成 {n} 条行程，并按历史自动填写公里数吗？\n\n取消 = 按一条行程保存",{n:pr.stops.length-1}))){splitTrip(pr,date,c);return}}
  const rec=normTrip({id:editTrip?editTrip.id:newId(),date,route,kind:tkind,km:c.k,start:c.s,end:c.e,party:$("td-party").value,note:$("td-note").value.trim(),updated_at:Date.now()});
  if(editTrip)trips=trips.map(x=>x.id===editTrip.id?rec:x);else trips.push(rec);
  lastKind=tkind;tym=date.slice(0,7);persistTrips();$("tdlg").close();render()};
