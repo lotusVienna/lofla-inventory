@@ -284,6 +284,13 @@ input,select,textarea{width:100%;height:44px;border:1px solid var(--line);border
  <div id="a-who" style="font-weight:700;margin:8px 0 2px"></div>
  <div id="a-state" style="font-size:13px;color:var(--mute)"></div>
  <div class="act"><button class="ok" id="a-now">立即同步</button><button id="a-logout">退出登录</button></div>
+ <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+  <label>Google 地图密钥（选填）</label>
+  <input id="a-gkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…">
+  <div style="font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4">填写后，行车记录里取公里数会用你自己的密钥（需在 Google Cloud 启用 Routes API）。不填则用 OpenStreetMap。</div>
+  <div id="a-gst" style="font-size:13px;margin-top:6px;min-height:18px"></div>
+  <div class="act"><button class="ok" id="a-gsave">保存密钥</button><button id="a-gclear">清除</button></div>
+ </div>
  <button id="a-del" style="margin-top:14px;width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--out);font:inherit">删除云端账号和数据</button>
 </div>
 <div id="a-msg" style="font-size:13px;margin-top:10px;min-height:18px;color:var(--mute)"></div>
@@ -317,6 +324,10 @@ const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==nul
 
 /* ---------- 中文 / Deutsch ---------- */
 const DE={
+"Google 地图密钥（选填）":"Google-Maps-Schlüssel (optional)","保存密钥":"Schlüssel speichern","清除":"Entfernen",
+"填写后，行车记录里取公里数会用你自己的密钥（需在 Google Cloud 启用 Routes API）。不填则用 OpenStreetMap。":"Wenn gesetzt, nutzt die Entfernungsabfrage im Fahrtenbuch Ihren eigenen Schlüssel (Routes API in Google Cloud aktivieren). Sonst wird OpenStreetMap verwendet.",
+"已设置（…{x}）":"Gespeichert (…{x})","未设置，使用服务器默认密钥":"Nicht gesetzt, Standardschlüssel des Servers wird verwendet","未设置，使用 OpenStreetMap":"Nicht gesetzt, OpenStreetMap wird verwendet",
+"密钥格式不正确，请检查是否复制完整":"Schlüsselformat ungültig. Bitte vollständig kopieren","密钥已保存":"Schlüssel gespeichert","密钥已清除":"Schlüssel entfernt","清除已保存的 Google 地图密钥？":"Gespeicherten Google-Maps-Schlüssel entfernen?","保存中…":"Speichern …","保存失败，请检查网络":"Speichern fehlgeschlagen. Bitte Netzwerk prüfen",
 "搜索顾客":"Kunden suchen","首页":"Start","库存":"Lager","进货入库":"Wareneingang","+ 新增顾客":"+ Neuer Kunde",
 "点顾客查看记录并记一笔，长按顾客修改信息":"Kunde antippen für Einträge und neue Lieferung, lang drücken zum Bearbeiten",
 "当前库存":"Lagerbestand","+ 记一笔":"+ Eintrag","长按一条记录可以修改或删除":"Eintrag lang drücken zum Bearbeiten oder Löschen",
@@ -1465,8 +1476,15 @@ async function doSync(manual){
  syncing=false;updateSyncUI()}
 function amsg(x){$("a-msg").textContent=x||""}
 let pendingEmail="";
-$("acct-btn").onclick=()=>{amsg("");updateSyncUI();$("adlg").showModal();if(S.token)doSync()};
+$("acct-btn").onclick=()=>{amsg("");updateSyncUI();$("adlg").showModal();if(S.token){doSync();gkLoad()}};
 $("a-close").onclick=()=>$("adlg").close();
+
+async function gkLoad(){const el=$("a-gst");if(!S.token){el.textContent="";return}
+ try{const r=await api("/account/gkey/status",{});el.textContent=r.set?t("已设置（…{x}）",{x:r.tail}):(r.shared?t("未设置，使用服务器默认密钥"):t("未设置，使用 OpenStreetMap"))}catch(e){el.textContent=""}}
+$("a-gsave").onclick=async()=>{const k=$("a-gkey").value.trim();if(!/^[A-Za-z0-9_-]{20,100}$/.test(k)){amsg(t("密钥格式不正确，请检查是否复制完整"));return}
+ amsg(t("保存中…"));try{await api("/account/gkey",{key:k});$("a-gkey").value="";amsg(t("密钥已保存"));gkLoad()}catch(e){amsg(e.message||t("保存失败，请检查网络"))}};
+$("a-gclear").onclick=async()=>{if(!confirm(t("清除已保存的 Google 地图密钥？")))return;
+ try{await api("/account/gkey",{key:""});$("a-gkey").value="";amsg(t("密钥已清除"));gkLoad()}catch(e){amsg(e.message||t("保存失败，请检查网络"))}};
 $("a-send").onclick=async()=>{const email=$("a-email").value.trim().toLowerCase();if(!email){$("a-email").focus();return}
  amsg(t("发送中…"));try{await api("/auth/request",{email},false);pendingEmail=email;
   $("a-codebox").hidden=false;$("a-login").hidden=false;$("a-send").textContent=t("重新获取");$("a-code").focus();
@@ -1476,7 +1494,7 @@ $("a-login").onclick=async()=>{const code=$("a-code").value.trim();if(!/^\d{6}$/
   if(S.email&&S.email!==r.email&&data.length&&!confirm(t("本机的 {n} 条记录来自另一个账号（{a}）。登录 {b} 后会合并上传到这个账号，继续吗？",{n:data.length,a:S.email,b:r.email}))){amsg("");return}
   if(S.email!==r.email){S={token:r.token,email:r.email};tomb=[];saveT()}else S.token=r.token;
   saveS();$("a-code").value="";$("a-codebox").hidden=true;$("a-login").hidden=true;$("a-send").textContent=t("获取验证码");
-  amsg(t("登录成功"));syncMsg="";updateSyncUI();doSync(true)}catch(e){amsg(e.message||t("登录失败，请检查网络"))}};
+  amsg(t("登录成功"));syncMsg="";updateSyncUI();doSync(true);gkLoad()}catch(e){amsg(e.message||t("登录失败，请检查网络"))}};
 $("a-now").onclick=()=>{amsg("");doSync(true)};
 $("a-logout").onclick=async()=>{if(!confirm(t("退出登录？")))return;
  const wipe=confirm(t("是否同时清除本机的记录？\n云端数据会保留，再次登录即可恢复。\n\n确定：清除本机　取消：保留本机"));
