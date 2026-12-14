@@ -333,7 +333,9 @@ const DE={
 "邮箱":"E-Mail","验证码（6 位）":"Code (6 Ziffern)","获取验证码":"Code anfordern","登录":"Anmelden","立即同步":"Jetzt synchronisieren","退出登录":"Abmelden",
 "删除云端账号和数据":"Cloud-Konto und Daten löschen","按月":"Monat","按年":"Jahr",
 "日期":"Datum","商品（可多选）":"Artikel (Mehrfachauswahl)","筛选商品…":"Artikel filtern…","长按商品可从列表删除，已有记录不受影响":"Artikel lang drücken zum Entfernen aus der Liste. Bestehende Einträge bleiben unverändert.",
-"备注":"Bemerkung","出发地":"Von","目的地":"Nach","常用地点":"Häufige Orte","其他地点…":"Anderer Ort…","地址或地点名称":"Adresse oder Ortsname","获取公里数":"Kilometer abrufen","家":"Zuhause","公司":"Büro",
+"备注":"Bemerkung","请在「家和公司地址」里改成标准街道地址（街道 门牌号, 邮编 城市）":"Bitte unter „Adressen Zuhause und Büro“ eine Standardadresse eintragen (Straße Hausnummer, PLZ Ort)","查询用的地址：{a} → {b}":"Verwendete Adressen: {a} → {b}","网络错误":"Netzwerkfehler",
+"Google 地图没有成功（{g}），改用了 OpenStreetMap":"Google Maps war nicht erfolgreich ({g}), OpenStreetMap wurde verwendet","没有配置 Google 地图密钥，用的是 OpenStreetMap":"Kein Google-Maps-Schlüssel eingerichtet, es wird OpenStreetMap verwendet",
+"找不到「{n}」的地址：{a}":"Adresse von „{n}“ nicht gefunden: {a}","请在他的信息页里改成标准街道地址（街道 门牌号, 邮编 城市），店名和备注不要写进地址":"Bitte in den Kontaktdaten eine Standardadresse eintragen (Straße Hausnummer, PLZ Ort); Namen und Hinweise nicht in die Adresse schreiben","出发地":"Von","目的地":"Nach","常用地点":"Häufige Orte","其他地点…":"Anderer Ort…","地址或地点名称":"Adresse oder Ortsname","获取公里数":"Kilometer abrufen","家":"Zuhause","公司":"Büro",
 "还没有「{n}」的地址，填写后可自动获取距离":"Für „{n}“ ist noch keine Adresse hinterlegt – danach kann die Entfernung automatisch abgerufen werden","登录账号后才能自动获取距离":"Zum automatischen Abrufen der Entfernung bitte anmelden",
 "正在从地图获取距离…":"Entfernung wird von der Karte abgerufen …","Google 地图：{k} km":"Google Maps: {k} km","地图（OpenStreetMap）：{k} km":"Karte (OpenStreetMap): {k} km","无法获取距离：{e}":"Entfernung nicht abrufbar: {e}",
 "预设距离：{k} km":"Gespeicherte Entfernung: {k} km","地图建议 {k} km（没有覆盖你填写的数字）":"Kartenvorschlag {k} km (Ihre Eingabe bleibt)","先选择出发地和目的地":"Bitte zuerst Von und Nach wählen",
@@ -956,16 +958,27 @@ function setEnd(w,name){let v="__x",tx=name;
  else if(custs.some(x=>x.name===name)){v="c:"+name;tx=""}else if(sups.some(x=>x.name===name)){v="s:"+name;tx=""}
  $("td-"+w).value=v;$("td-"+w+"-t").value=tx;$("td-"+w+"-t").hidden=v!=="__x"}
 async function lookupKm(a,b,force){
- const el=$("td-dist"),kmEl=$("td-km");
+ const el=$("td-dist"),kmEl=$("td-km");el.style.whiteSpace="pre-wrap";
  if(!a.addr||!b.addr){el.textContent=t("还没有「{n}」的地址，填写后可自动获取距离",{n:placeName(!a.addr?a.name:b.name)});return}
  if(!S.token){el.textContent=t("登录账号后才能自动获取距离");return}
  const seq=++lookSeq;el.textContent=t("正在从地图获取距离…");
+ const used=t("查询用的地址：{a} → {b}",{a:a.addr.slice(0,60),b:b.addr.slice(0,60)});
+ const gerr=g=>g&&g!=="network"?String(g).slice(0,140):(g==="network"?t("网络错误"):"");
  try{const rr=await api("/route",{from:a.addr,to:b.addr});if(seq!==lookSeq)return;
   const user=kmEl.value.trim()&&kmEl.value!==kmAuto;
-  if(user&&!force){el.textContent=t("地图建议 {k} km（没有覆盖你填写的数字）",{k:fq(rr.km)});return}
+  let why="";
+  if(rr.source==="osm")why=rr.gkey?t("Google 地图没有成功（{g}），改用了 OpenStreetMap",{g:gerr(rr.google)}):t("没有配置 Google 地图密钥，用的是 OpenStreetMap");
+  if(user&&!force){el.textContent=t("地图建议 {k} km（没有覆盖你填写的数字）",{k:fq(rr.km)})+(why?"\n"+why:"");return}
   kmEl.value=String(rr.km);kmAuto=kmEl.value;updCalc();
-  el.textContent=t(rr.source==="google"?"Google 地图：{k} km":"地图（OpenStreetMap）：{k} km",{k:fq(rr.km)})}
- catch(e){if(seq!==lookSeq)return;el.textContent=t("无法获取距离：{e}",{e:e.message})}}
+  el.textContent=t(rr.source==="google"?"Google 地图：{k} km":"地图（OpenStreetMap）：{k} km",{k:fq(rr.km)})+(why?"\n"+why:"")+"\n"+used}
+ catch(e){if(seq!==lookSeq)return;
+  const d=e.data||{};let msg=t("无法获取距离：{e}",{e:e.message});
+  if(d.addr){const who=d.addr===a.addr?a:(d.addr===b.addr?b:null);
+   msg=t("找不到「{n}」的地址：{a}",{n:who?placeName(who.name):"",a:String(d.addr).slice(0,80)})+"\n"+t(who&&(who.kind==="home"||who.kind==="office")?"请在「家和公司地址」里改成标准街道地址（街道 门牌号, 邮编 城市）":"请在他的信息页里改成标准街道地址（街道 门牌号, 邮编 城市），店名和备注不要写进地址")}
+  const extra=[];
+  if(d.gkey===false)extra.push(t("没有配置 Google 地图密钥，用的是 OpenStreetMap"));
+  else if(d.gkey&&d.google)extra.push(t("Google 地图没有成功（{g}），改用了 OpenStreetMap",{g:gerr(d.google)}));
+  el.textContent=[msg].concat(extra).concat([used]).join("\n")}}
 function autoKm(a,b){
  const kmEl=$("td-km"),el=$("td-dist");el.textContent="";$("td-auto").textContent="";
  const empty=!kmEl.value.trim()||kmEl.value===kmAuto;if(!empty)return;
@@ -1390,7 +1403,7 @@ async function api(path,body,auth){
  const r=await fetch(API+path,{method:"POST",headers:h,body:JSON.stringify(body||{})});
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401&&auth!==false){S.token="";saveS();syncMsg="登录已过期，请重新登录";updateSyncUI()}
- if(!r.ok)throw Object.assign(new Error(t(j.error||"请求失败")),{status:r.status});
+ if(!r.ok)throw Object.assign(new Error(t(j.error||"请求失败")),{status:r.status,data:j});
  return j}
 let syncing=false,syncTimer=null,syncMsg="";
 const hhmm=x=>new Date(x).toTimeString().slice(0,5);

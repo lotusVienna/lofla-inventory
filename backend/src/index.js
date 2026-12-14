@@ -167,27 +167,41 @@ async function routeKm(req, env, uid) {
       });
       const j = await r.json().catch(() => ({}));
       const m = j.routes && j.routes[0] && j.routes[0].distanceMeters;
-      if (r.ok && m > 0) return J({ km: Math.round(m / 100) / 10, source: "google" });
+      if (r.ok && m > 0) return J({ km: Math.round(m / 100) / 10, source: "google", gkey: true });
       googleErr = (j.error && j.error.message) || "HTTP " + r.status;
     } catch (e) { googleErr = "network"; }
   }
   try {
-    const geo = async (q) => {
+    const geo1 = async (q) => {
       const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(q), { headers: { "user-agent": "lofla-inventory/1.0", "accept-language": "de" } });
       const a = await r.json().catch(() => []);
       return a && a[0] ? { lat: a[0].lat, lon: a[0].lon } : null;
     };
+    /* 整条地址找不到时，依次试：去掉括号里的备注、去掉第一段（常常是店名） */
+    const geo = async (q) => {
+      const c1 = q.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      const parts = c1.split(",").map((x) => x.trim()).filter(Boolean);
+      const cands = [q];
+      if (c1 && c1 !== q) cands.push(c1);
+      if (parts.length >= 3) cands.push(parts.slice(1).join(", "));
+      for (const c of cands) {
+        const g = await geo1(c);
+        if (g) return g;
+      }
+      return null;
+    };
+    const gkey = !!env.GOOGLE_MAPS_API_KEY;
     const p1 = await geo(from);
-    if (!p1) return J({ error: "找不到地址", addr: from, google: googleErr }, 422);
+    if (!p1) return J({ error: "找不到地址", addr: from, google: googleErr, gkey }, 422);
     const p2 = await geo(to);
-    if (!p2) return J({ error: "找不到地址", addr: to, google: googleErr }, 422);
+    if (!p2) return J({ error: "找不到地址", addr: to, google: googleErr, gkey }, 422);
     const r = await fetch("https://router.project-osrm.org/route/v1/driving/" + p1.lon + "," + p1.lat + ";" + p2.lon + "," + p2.lat + "?overview=false");
     const j = await r.json().catch(() => ({}));
     const m = j.routes && j.routes[0] && j.routes[0].distance;
-    if (m > 0) return J({ km: Math.round(m / 100) / 10, source: "osm", google: googleErr });
-    return J({ error: "无法计算路线", google: googleErr }, 502);
+    if (m > 0) return J({ km: Math.round(m / 100) / 10, source: "osm", google: googleErr, gkey });
+    return J({ error: "无法计算路线", google: googleErr, gkey }, 502);
   } catch (e) {
-    return J({ error: "无法获取距离", google: googleErr }, 502);
+    return J({ error: "无法获取距离", google: googleErr, gkey: !!env.GOOGLE_MAPS_API_KEY }, 502);
   }
 }
 
