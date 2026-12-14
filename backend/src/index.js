@@ -158,11 +158,17 @@ async function routeKm(req, env, uid) {
   if (!from || !to) return J({ error: "缺少起点或终点地址" }, 400);
   if (!(await limit(env, "rt:" + uid, 200, 3600000))) return J({ error: "请求太频繁，请稍后再试" }, 429);
   let googleErr = "";
-  if (env.GOOGLE_MAPS_API_KEY) {
+  let gk = "";
+  try {
+    const kr = await env.DB.prepare("SELECT gkey FROM user_keys WHERE user_id=?").bind(uid).first();
+    gk = (kr && kr.gkey) || "";
+  } catch (e) {}
+  if (!gk) gk = env.GOOGLE_MAPS_API_KEY || "";
+  if (gk) {
     try {
       const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
         method: "POST",
-        headers: { "content-type": "application/json", "X-Goog-Api-Key": env.GOOGLE_MAPS_API_KEY, "X-Goog-FieldMask": "routes.distanceMeters,routes.duration" },
+        headers: { "content-type": "application/json", "X-Goog-Api-Key": gk, "X-Goog-FieldMask": "routes.distanceMeters,routes.duration" },
         body: JSON.stringify({ origin: { address: from }, destination: { address: to }, travelMode: "DRIVE", routingPreference: "TRAFFIC_UNAWARE", units: "METRIC" }),
       });
       const j = await r.json().catch(() => ({}));
@@ -190,7 +196,7 @@ async function routeKm(req, env, uid) {
       }
       return null;
     };
-    const gkey = !!env.GOOGLE_MAPS_API_KEY;
+    const gkey = !!gk;
     const p1 = await geo(from);
     if (!p1) return J({ error: "找不到地址", addr: from, google: googleErr, gkey }, 422);
     const p2 = await geo(to);
@@ -201,8 +207,29 @@ async function routeKm(req, env, uid) {
     if (m > 0) return J({ km: Math.round(m / 100) / 10, source: "osm", google: googleErr, gkey });
     return J({ error: "无法计算路线", google: googleErr, gkey }, 502);
   } catch (e) {
-    return J({ error: "无法获取距离", google: googleErr, gkey: !!env.GOOGLE_MAPS_API_KEY }, 502);
+    return J({ error: "无法获取距离", google: googleErr, gkey: !!gk }, 502);
   }
+}
+
+/* 每个账号可以在 app 里保存自己的 Google 地图密钥；没有保存时用 Worker 的 GOOGLE_MAPS_API_KEY */
+async function gkeySet(req, env, uid) {
+  const b = await req.json().catch(() => ({}));
+  const k = str(b.key, 200).trim();
+  if (!(await limit(env, "gk:" + uid, 30, 3600000))) return J({ error: "请求太频繁，请稍后再试" }, 429);
+  if (!k) {
+    await env.DB.prepare("DELETE FROM user_keys WHERE user_id=?").bind(uid).run();
+    return J({ ok: true, set: false });
+  }
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(k)) return J({ error: "密钥格式不正确，请检查是否复制完整" }, 400);
+  await env.DB.prepare(
+    "INSERT INTO user_keys(user_id,gkey,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET gkey=excluded.gkey,updated_at=excluded.updated_at"
+  ).bind(uid, k, Date.now()).run();
+  return J({ ok: true, set: true, tail: k.slice(-4) });
+}
+
+async function gkeyStatus(env, uid) {
+  const r = await env.DB.prepare("SELECT gkey FROM user_keys WHERE user_id=?").bind(uid).first();
+  return J({ set: !!r, tail: r ? r.gkey.slice(-4) : "", shared: !!env.GOOGLE_MAPS_API_KEY });
 }
 
 export default {
@@ -218,6 +245,8 @@ export default {
       if (!s) return J({ error: "未登录或登录已过期" }, 401);
       if (path === "/sync") return await sync(req, env, s.uid);
       if (path === "/route") return await routeKm(req, env, s.uid);
+      if (path === "/account/gkey") return await gkeySet(req, env, s.uid);
+      if (path === "/account/gkey/status") return await gkeyStatus(env, s.uid);
       if (path === "/auth/logout") {
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(s.hash).run();
         return J({ ok: true });
@@ -226,6 +255,7 @@ export default {
         await env.DB.batch([
           env.DB.prepare("DELETE FROM records WHERE user_id=?").bind(s.uid),
           env.DB.prepare("DELETE FROM settings WHERE user_id=?").bind(s.uid),
+          env.DB.prepare("DELETE FROM user_keys WHERE user_id=?").bind(s.uid),
           env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(s.uid),
           env.DB.prepare("DELETE FROM users WHERE id=?").bind(s.uid),
         ]);
