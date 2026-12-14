@@ -1,0 +1,8 @@
+{
+  "name": "nf-checklist-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --no-warnings test/run.mjs"
+  }
+}

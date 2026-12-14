@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NF Checkliste – Verwaltung</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="login" hidden>
+    <form id="loginForm" class="card narrow">
+      <h1>NF Checkliste</h1>
+      <p>Verwaltung · 管理后台</p>
+      <label>Passwort · 密码
+        <input type="password" id="pw" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Anmelden · 登录</button>
+      <p id="loginErr" class="err"></p>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <strong>NF Checkliste · 管理后台</strong>
+      <nav id="tabs">
+        <button data-tab="entries" class="active">Einträge · 记录</button>
+        <button data-tab="lists">Listen · 列表</button>
+        <button data-tab="archive">Archiv · PDF归档</button>
+        <button data-tab="devices">Geräte · 设备</button>
+      </nav>
+      <button id="logout" class="link">Abmelden · 退出</button>
+    </header>
+    <main id="view"></main>
+  </div>
+
+  <dialog id="dlg"></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
